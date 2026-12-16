@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { unitById, units } from '../data/curriculum'
 import { useStore } from '../lib/store'
 import { unitExercises } from '../lib/gen'
-import { speak } from '../lib/speech'
+import { speak, prefetch } from '../lib/speech'
 import { SpeakBtn, SpeechCheck } from '../components/Audio'
 import { Runner } from '../components/Exercises'
 import { Md } from '../components/Md'
@@ -23,6 +23,12 @@ export default function UnitPage() {
   const [runKey, setRunKey] = useState(0)
   const [finished, setFinished] = useState(false)
   const exercises = useMemo(() => (u ? unitExercises(u) : []), [u, runKey])
+  useEffect(() => {
+    if (!u) return
+    if (step === 0) prefetch(u.dialogue.lines.map((l) => l.fr))
+    if (step === 1) prefetch(u.vocab.map((w) => w.fr))
+    if (step === 2) prefetch(u.grammar.flatMap((g) => (g.examples ?? []).map((e) => e.fr)))
+  }, [u, step])
   if (!u) return <div className="page">Урок не найден</div>
   const nextU = units[units.indexOf(u) + 1]
 

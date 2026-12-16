@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { readings } from '../data/readings'
 import { useStore } from '../lib/store'
-import { speak } from '../lib/speech'
+import { speak, prefetch } from '../lib/speech'
 import { SpeakBtn } from '../components/Audio'
 import { Runner } from '../components/Exercises'
 import { Flower } from '../components/Shapes'
@@ -43,6 +43,9 @@ export function ReadingPage() {
   const [showRu, setShowRu] = useState<Record<number, boolean>>({})
   const [playing, setPlaying] = useState(-1)
   const [done, setDone] = useState(false)
+  useEffect(() => {
+    if (r) prefetch(r.paragraphs.map((p) => p.fr))
+  }, [r])
   if (!r) return <div className="page">Не найдено</div>
 
   const playAll = async () => {

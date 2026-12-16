@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { readRules } from '../data/reading-rules'
 import { useStore } from '../lib/store'
 import { readRuleExercises } from '../lib/gen'
-import { speak } from '../lib/speech'
+import { speak, prefetch } from '../lib/speech'
 import { SpeakBtn, SpeechCheck } from '../components/Audio'
 import { Highlight, Runner } from '../components/Exercises'
 import { Md } from '../components/Md'
@@ -68,6 +68,9 @@ export function ReadRulePage() {
   const [k, setK] = useState(0)
   const [done, setDone] = useState(false)
   const ex = useMemo(() => (r ? readRuleExercises(r) : []), [r, k])
+  useEffect(() => {
+    if (r) prefetch([...r.words.map((w) => w[0]), ...(r.traps ?? []).map((t) => t[0]), r.read.fr])
+  }, [r])
   if (!r) return <div className="page">Не найдено</div>
   const next = readRules[readRules.indexOf(r) + 1]
 

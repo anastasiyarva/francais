@@ -1,9 +1,9 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { modernSongs, songLinks, songs } from '../data/songs'
 import { useStore } from '../lib/store'
 import { songExercises } from '../lib/gen'
-import { speak } from '../lib/speech'
+import { speak, prefetch } from '../lib/speech'
 import { SpeakBtn, SpeechCheck } from '../components/Audio'
 import { Runner } from '../components/Exercises'
 import { Star } from '../components/Shapes'
@@ -93,6 +93,9 @@ export function SongPage() {
   const [finished, setFinished] = useState(false)
   const stopRef = useRef(false)
   const ex = useMemo(() => (s ? songExercises(s) : []), [s, k])
+  useEffect(() => {
+    if (s) prefetch(s.lines.map((l) => l.fr))
+  }, [s])
   if (!s) return <div className="page">Не найдено</div>
 
   const playFrom = async (start: number, rate?: number) => {

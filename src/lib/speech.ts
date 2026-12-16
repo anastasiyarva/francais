@@ -114,28 +114,94 @@ export function ensureNeural(): Promise<void> {
   return ensuring
 }
 
-const audioCache = new Map<string, string>()
+// ---- Генерация с кэшем и очередью: сначала то, что нажали, потом фоновая подготовка ----
+const urls = new Map<string, Promise<string | null>>()
+type Job = { key: string; text: string; resolve: (u: string | null) => void; prio: number }
+const queue: Job[] = []
+let working = false
+const CACHE = 'tts-v1'
+
+async function fromCache(key: string): Promise<string | null> {
+  try {
+    const c = await caches.open(CACHE)
+    const r = await c.match(new Request('/tts/' + encodeURIComponent(key)))
+    if (r) return URL.createObjectURL(await r.blob())
+  } catch {
+    /* нет Cache API */
+  }
+  return null
+}
+async function toCache(key: string, blob: Blob) {
+  try {
+    const c = await caches.open(CACHE)
+    await c.put(new Request('/tts/' + encodeURIComponent(key)), new Response(blob, { headers: { 'Content-Type': 'audio/wav' } }))
+  } catch {
+    /* */
+  }
+}
+
+async function work() {
+  if (working) return
+  working = true
+  while (queue.length) {
+    queue.sort((x, y) => y.prio - x.prio)
+    const job = queue.shift()!
+    try {
+      const cached = await fromCache(job.key)
+      if (cached) {
+        job.resolve(cached)
+        continue
+      }
+      if (neural.status !== 'ready' || !session) {
+        job.resolve(null)
+        continue
+      }
+      const blob: Blob = await session.predict(job.text)
+      toCache(job.key, blob)
+      job.resolve(URL.createObjectURL(blob))
+    } catch {
+      job.resolve(null)
+    }
+  }
+  working = false
+}
+
+function getAudio(text: string, prio: number): Promise<string | null> {
+  const key = `${NEURAL_VOICES[settings.gender]}|${text}`
+  const existing = urls.get(key)
+  if (existing) {
+    const job = queue.find((j) => j.key === key)
+    if (job) job.prio = Math.max(job.prio, prio)
+    return existing
+  }
+  const p = new Promise<string | null>((resolve) => queue.push({ key, text, resolve, prio }))
+  p.then((u) => {
+    if (!u) urls.delete(key)
+  })
+  urls.set(key, p)
+  work()
+  return p
+}
+
+/** Заранее подготовить озвучку фраз, которые скоро понадобятся */
+export function prefetch(texts: (string | undefined)[]) {
+  if (settings.engine !== 'neural') return
+  if (neural.status === 'idle') ensureNeural()
+  if (neural.status !== 'ready') {
+    ensureNeural().then(() => prefetch(texts))
+    return
+  }
+  for (const t of texts) if (t && t.trim()) getAudio(ttsText(t), 0)
+}
+
 let current: HTMLAudioElement | null = null
 let seq = 0
+export const isNeuralReady = () => neural.status === 'ready'
 
 async function speakNeural(text: string, rate: number, my: number): Promise<boolean> {
   if (neural.status !== 'ready' || neural.voice !== NEURAL_VOICES[settings.gender]) return false
-  const key = `${neural.voice}|${text}`
-  let url = audioCache.get(key)
-  if (!url) {
-    try {
-      const blob: Blob = await session.predict(text)
-      url = URL.createObjectURL(blob)
-      audioCache.set(key, url)
-      if (audioCache.size > 300) {
-        const first = audioCache.keys().next().value as string
-        URL.revokeObjectURL(audioCache.get(first)!)
-        audioCache.delete(first)
-      }
-    } catch {
-      return false
-    }
-  }
+  const url = await getAudio(text, 10)
+  if (!url) return false
   if (my !== seq) return true // уже запросили другую фразу
   return new Promise((resolve) => {
     const a = new Audio(url)

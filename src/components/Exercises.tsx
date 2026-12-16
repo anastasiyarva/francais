@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Exercise } from '../data/types'
 import { check, normalize, shuffle, stripAccents, wordDiff, type Verdict } from '../lib/text'
-import { speak } from '../lib/speech'
+import { speak, prefetch } from '../lib/speech'
 import { SpeakBtn, SpeechCheck } from './Audio'
 import { useStore } from '../lib/store'
 import { Sun, Flower, Star } from './Shapes'
@@ -551,6 +551,23 @@ export function Runner({ items, onFinish, title }: { items: Exercise[]; onFinish
   useEffect(() => {
     if (res) nextRef.current?.focus()
   }, [res])
+
+  // Готовим озвучку заранее: текущее и следующие 3 упражнения
+  useEffect(() => {
+    const texts: (string | undefined)[] = []
+    for (const e of queue.slice(idx, idx + 4)) {
+      if (e.type === 'listen') texts.push(e.audio, ...e.options)
+      else if (e.type === 'choice') texts.push(e.audio)
+      else if (e.type === 'dictation') texts.push(e.audio)
+      else if (e.type === 'speak') texts.push(e.text)
+      else if (e.type === 'order') texts.push(e.answer)
+      else if (e.type === 'readpick') texts.push(...e.options)
+      else if (e.type === 'minimal') texts.push(...e.pair)
+      else if (e.type === 'match') texts.push(...e.pairs.map((p) => p[0]))
+      else if (e.type === 'type') texts.push(Array.isArray(e.answer) ? e.answer[0] : e.answer)
+    }
+    prefetch(texts)
+  }, [idx, queue])
 
   const done = (r: Res) => {
     setRes(r)
