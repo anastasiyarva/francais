@@ -32,7 +32,7 @@ export default function Practice() {
           ‹ Практика
         </button>
         <div className="card">
-          <Runner key={k} items={items} title={kind === 'dictee' ? 'Dictée' : kind === 'oral' ? 'Expression orale' : 'Révision grammaire'} onFinish={() => {}} />
+          <Runner key={k} items={items} title={kind === 'dictee' ? 'Dictée' : kind === 'oral' ? 'Expression orale' : 'Révision grammaire'} onFinish={() => st.markDone('practice')} />
           <div className="row center gap">
             <button className="btn ghost" onClick={() => setK((x) => x + 1)}>
               Новая серия

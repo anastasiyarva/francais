@@ -21,6 +21,7 @@ interface DayLog {
   xp: number
   minutes: number
   reviews: number
+  done?: string[]
 }
 
 interface Settings {
@@ -30,6 +31,7 @@ interface Settings {
   newCardsPerDay: number
   name: string
   theme: 'auto' | 'light' | 'dark'
+  gender: 'male' | 'female'
 }
 
 interface S {
@@ -39,7 +41,10 @@ interface S {
   phonemes: Record<string, { score: number; date: string }>
   readings: Record<string, { score: number; date: string }>
   cards: Record<string, StoredCard>
+  progress: Record<string, { score: number; date: string }>
   settings: Settings
+  markDone: (key: string) => void
+  completeItem: (id: string, score: number, xp?: number) => void
   addXp: (n: number) => void
   addMinutes: (m: number) => void
   completeUnit: (id: string, score: number) => void
@@ -65,7 +70,8 @@ const initial = {
   phonemes: {},
   readings: {},
   cards: {},
-  settings: { voiceURI: '', rate: 0.9, goalMinutes: 120, newCardsPerDay: 25, name: 'Настя', theme: 'auto' as const },
+  progress: {},
+  settings: { voiceURI: '', rate: 0.9, goalMinutes: 120, newCardsPerDay: 25, name: 'Настя', theme: 'auto' as const, gender: 'male' as const },
 }
 
 export const useStore = create<S>()(
@@ -82,6 +88,18 @@ export const useStore = create<S>()(
           const d = day(s)
           return { days: { ...s.days, [today()]: { ...d, minutes: d.minutes + m } } }
         }),
+      markDone: (key) =>
+        set((s) => {
+          const d = day(s)
+          const done = d.done ?? []
+          if (done.includes(key)) return {}
+          return { days: { ...s.days, [today()]: { ...d, done: [...done, key] } } }
+        }),
+      completeItem: (id, score, xp = 30) => {
+        const prev = get().progress[id]
+        set((s) => ({ progress: { ...s.progress, [id]: { score: Math.max(score, prev?.score ?? 0), date: today() } } }))
+        get().addXp(prev ? Math.round(xp / 3) : xp)
+      },
       completeUnit: (id, score) => {
         const prev = get().units[id]
         set((s) => ({ units: { ...s.units, [id]: { score: Math.max(score, prev?.score ?? 0), date: today(), step: 4 } } }))
@@ -140,7 +158,14 @@ export const useStore = create<S>()(
       },
       reset: () => set({ ...initial }),
     }),
-    { name: 'francais-v1' },
+    {
+      name: 'francais-v1',
+      version: 2,
+      migrate: (old) => {
+        const o = old as Record<string, unknown> & { settings?: Record<string, unknown> }
+        return { ...initial, ...o, progress: (o.progress as object) ?? {}, settings: { ...initial.settings, ...(o.settings ?? {}) } } as unknown as S
+      },
+    },
   ),
 )
 

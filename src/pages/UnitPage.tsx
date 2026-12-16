@@ -235,6 +235,7 @@ export default function UnitPage() {
               title={`${u.title} · упражнения`}
               onFinish={(score) => {
                 st.completeUnit(u.id, score)
+                st.markDone('lesson')
                 st.addWords(u.vocab, u.id)
                 setFinished(true)
               }}

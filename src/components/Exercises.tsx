@@ -290,30 +290,59 @@ function DictationEx({ ex, onDone, locked }: Props) {
 function SpeakEx({ ex, onDone, locked }: Props) {
   const e = ex as Extract<Exercise, { type: 'speak' }>
   const [best, setBest] = useState(0)
+  const [shown, setShown] = useState(!e.hide)
   useEffect(() => {
     setBest(0)
-    speak(e.text)
+    setShown(!e.hide)
+    if (!e.hide) speak(e.text)
   }, [e])
+  const reveal = () => {
+    setShown(true)
+    speak(e.text)
+  }
   return (
     <div>
-      <h3 className="q">Послушай и повтори вслух</h3>
+      <h3 className="q">{e.hide ? 'Вспомни и скажи вслух' : 'Послушай и повтори вслух'}</h3>
       <div className="say-card">
-        <p className="fr sentence">{e.text}</p>
-        {e.ru && <p className="muted">{e.ru}</p>}
+        {e.hide && e.ru && <p className="big">{e.ru}</p>}
+        {shown ? <p className="fr sentence">{e.text}</p> : <p className="fr sentence muted">? ? ?</p>}
+        {!e.hide && e.ru && <p className="muted">{e.ru}</p>}
         <div className="row gap">
-          <SpeakBtn text={e.text} />
-          <SpeakBtn text={e.text} slow />
+          {shown ? (
+            <>
+              <SpeakBtn text={e.text} />
+              <SpeakBtn text={e.text} slow />
+            </>
+          ) : (
+            <button className="btn ghost sm" onClick={reveal}>
+              Показать ответ
+            </button>
+          )}
         </div>
       </div>
-      <SpeechCheck key={e.text} text={e.text} onResult={(r) => setBest((b) => Math.max(b, r.score))} />
+      <SpeechCheck
+        key={e.text}
+        text={e.text}
+        onResult={(r) => {
+          setBest((b) => Math.max(b, r.score))
+          if (!shown) reveal()
+        }}
+      />
       {!locked && (
         <div className="row gap wrap">
-          <button className="btn primary" disabled={best === 0 && 'webkitSpeechRecognition' in window} onClick={() => onDone({ ok: best >= 0.7 || best === 0, note: best ? `Точность ${Math.round(best * 100)}%` : 'Самопроверка' })}>
+          <button className="btn primary" disabled={best === 0 && !shown} onClick={() => onDone({ ok: best >= 0.7 || best === 0, note: best ? `Точность ${Math.round(best * 100)}%` : 'Самопроверка' })}>
             Дальше
           </button>
-          <button className="btn ghost" onClick={() => onDone({ ok: true, note: 'Самопроверка' })}>
-            Я сказала, пропустить проверку
-          </button>
+          {!shown && (
+            <button className="btn ghost" onClick={reveal}>
+              Не помню
+            </button>
+          )}
+          {shown && best === 0 && (
+            <button className="btn ghost" onClick={() => onDone({ ok: true, note: 'Самопроверка' })}>
+              Сказала, дальше
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -430,7 +459,78 @@ function useKeys(fn: (k: string) => void) {
   }, [])
 }
 
-const map = { choice: ChoiceEx, listen: ChoiceEx, fill: FillEx, type: TypeEx, order: OrderEx, dictation: DictationEx, speak: SpeakEx, match: MatchEx, minimal: MinimalEx }
+function ReadPickEx({ ex, onDone, locked }: Props) {
+  const e = ex as Extract<Exercise, { type: 'readpick' }>
+  const [picked, setPicked] = useState(-1)
+  const [heard, setHeard] = useState<number[]>([])
+  const answer = e.options.indexOf(e.word)
+  useEffect(() => {
+    setPicked(-1)
+    setHeard([])
+  }, [e])
+  const labels = ['A', 'B', 'C', 'D']
+  return (
+    <div>
+      <h3 className="q">Как это читается? Послушай варианты</h3>
+      <p className="fr readword">{e.pattern ? <Highlight word={e.word} pattern={e.pattern} /> : e.word}</p>
+      {e.ru && locked && <p className="muted center">{e.ru}</p>}
+      <div className="options three">
+        {e.options.map((o, i) => (
+          <div key={o + i} className={`audio-opt ${locked && i === answer ? 'right' : ''} ${locked && picked === i && i !== answer ? 'wrong' : ''}`}>
+            <button
+              className="speak"
+              onClick={() => {
+                speak(o)
+                setHeard((h) => (h.includes(i) ? h : [...h, i]))
+              }}
+            >
+              <span>{labels[i]}</span>
+            </button>
+            <button
+              className="btn sm"
+              disabled={locked || !heard.includes(i)}
+              onClick={() => {
+                setPicked(i)
+                onDone({ ok: i === answer, answer: e.word })
+              }}
+            >
+              Это оно
+            </button>
+            {locked && <span className="fr small">{o}</span>}
+          </div>
+        ))}
+      </div>
+      {!locked && <p className="muted small center">Сначала послушай варианты, потом выбери</p>}
+    </div>
+  )
+}
+
+export function Highlight({ word, pattern }: { word: string; pattern: string }) {
+  let re: RegExp
+  try {
+    re = new RegExp(`(${pattern})`, 'gi')
+  } catch {
+    return <>{word}</>
+  }
+  const parts = word.split(re).filter((p) => p !== '' && p !== undefined)
+  return (
+    <>
+      {parts.map((p, i) => {
+        re.lastIndex = 0
+        const isHit = new RegExp(`^(${pattern})$`, 'i').test(p)
+        return isHit ? (
+          <mark key={i} className="hl">
+            {p}
+          </mark>
+        ) : (
+          <span key={i}>{p}</span>
+        )
+      })}
+    </>
+  )
+}
+
+const map = { readpick: ReadPickEx, choice: ChoiceEx, listen: ChoiceEx, fill: FillEx, type: TypeEx, order: OrderEx, dictation: DictationEx, speak: SpeakEx, match: MatchEx, minimal: MinimalEx }
 
 const praise = ['Très bien !', 'Parfait !', 'Bravo !', 'Excellent !', 'Super !', 'Génial !', 'Exactement !']
 const comfort = ['Pas grave !', 'Presque !', 'On continue !', 'Courage !']

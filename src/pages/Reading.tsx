@@ -166,6 +166,7 @@ export function ReadingPage() {
             title="Compréhension"
             onFinish={(s) => {
               st.completeReading(r.id, s)
+              st.markDone('text')
               setDone(true)
             }}
           />

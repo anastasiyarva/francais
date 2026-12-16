@@ -1,3 +1,6 @@
+import type { ReadRule } from '../data/reading-rules'
+import type { Song } from '../data/songs'
+import { pronouns, pronounsRu, fullForm, type Verb } from '../data/verbs'
 import type { Exercise, Phoneme, Unit } from '../data/types'
 import { units } from '../data/curriculum'
 import { readings } from '../data/readings'
@@ -62,4 +65,63 @@ export function dictationSession(doneUnits: string[], n = 10): Exercise[] {
 // Устный тренажер (shadowing): фразы из диалогов
 export function speakingSession(doneUnits: string[], n = 8): Exercise[] {
   return sample(dictationPool(doneUnits), n).map((p) => ({ type: 'speak', text: p.fr, ru: p.ru }))
+}
+
+// ---------- Чтение с нуля ----------
+
+export function readRuleExercises(r: ReadRule): Exercise[] {
+  const all = [...r.words, ...(r.traps ?? []).map((t) => [t[0], t[1]] as [string, string])]
+  const out: Exercise[] = []
+  for (const [fr, ru] of sample(r.words, 4)) {
+    const others = sample(all.filter((w) => w[0] !== fr), 2).map((w) => w[0])
+    out.push({ type: 'readpick', word: fr, ru, pattern: r.pattern, options: shuffle([fr, ...others]) })
+  }
+  for (const [fr] of sample(r.words, 3)) {
+    const others = sample(all.filter((w) => w[0] !== fr), 3).map((w) => w[0])
+    out.push({ type: 'listen', audio: fr, options: shuffle([fr, ...others]), answer: fr })
+  }
+  for (const [fr, ru] of sample(all, 3)) out.push({ type: 'speak', text: fr, ru: `Прочитай вслух: ${ru}` })
+  out.push({ type: 'dictation', audio: r.read.fr, ru: r.read.ru })
+  out.push({ type: 'speak', text: r.read.fr, ru: r.read.ru })
+  return out
+}
+
+// ---------- Песни ----------
+export function songExercises(s: Song): Exercise[] {
+  const out: Exercise[] = []
+  const lines = s.lines.filter((l, i, a) => a.findIndex((x) => x.fr === l.fr) === i)
+  const allWords = Array.from(new Set(lines.flatMap((l) => l.fr.replace(/[,.;!?:]/g, '').split(/\s+/)).filter((w) => w.length > 3 && !w.includes("'"))))
+  for (const l of sample(lines, Math.min(5, lines.length))) {
+    const ws = l.fr.replace(/[,.;!?:]/g, '').split(/\s+/).filter((w) => w.length > 3 && !w.includes("'"))
+    if (!ws.length) continue
+    const w = ws[Math.floor(Math.random() * ws.length)]
+    const opts = shuffle([w, ...sample(allWords.filter((x) => x.toLowerCase() !== w.toLowerCase()), 3)])
+    out.push({ type: 'fill', sentence: l.fr.replace(new RegExp(`(^|[\\s,])${w}(?=[\\s,.;!?:]|$)`), '$1___'), ru: l.ru, answer: w, options: opts })
+  }
+  for (const l of sample(lines.filter((l) => words(l.fr).length >= 3 && words(l.fr).length <= 8), 2)) out.push({ type: 'order', prompt: l.ru, answer: l.fr })
+  const v = s.vocab.slice(0, 6)
+  if (v.length >= 4) out.push({ type: 'match', pairs: sample(v, 4).map((w) => [head(w.fr), w.ru]) })
+  for (const l of sample(lines, 2)) out.push({ type: 'dictation', audio: l.fr, ru: l.ru })
+  for (const l of sample(lines, 2)) out.push({ type: 'speak', text: l.fr, ru: l.ru })
+  return out
+}
+
+// ---------- Спряжения: retrieval practice + interleaving ----------
+export function verbExercises(vs: Verb[], n = 18): Exercise[] {
+  const out: Exercise[] = []
+  for (let k = 0; k < n; k++) {
+    const v = vs[k % vs.length]
+    const i = Math.floor(Math.random() * 6)
+    const full = fullForm(v, i)
+    const kind = k % 3
+    if (kind === 0) {
+      out.push({ type: 'type', prompt: `${pronouns[i]} + ${v.inf} (${v.ru})`, answer: [v.present[i], full], hint: i >= 3 ? 'Окончание слышно' : undefined })
+    } else if (kind === 1) {
+      const wrong = sample(Array.from(new Set(v.present)).filter((f) => f !== v.present[i]), 3)
+      out.push({ type: 'fill', sentence: `${pronouns[i].split(' / ')[0] === 'je' && /^[aeéèêiouh]/i.test(v.present[i]) ? "j'" : pronouns[i].split(' / ')[0] + ' '}___`, ru: `${pronounsRu[i]}: ${v.ru}`, answer: v.present[i], options: shuffle([v.present[i], ...wrong]) })
+    } else {
+      out.push({ type: 'speak', text: full, ru: `Скажи по-французски: ${pronounsRu[i]} (${v.ru})`, hide: true })
+    }
+  }
+  return shuffle(out)
 }

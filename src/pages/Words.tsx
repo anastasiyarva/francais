@@ -141,6 +141,10 @@ export function Review() {
     return () => window.removeEventListener('keydown', h)
   })
 
+  useEffect(() => {
+    if (!c && count > 0) s.markDone('review')
+  }, [c, count])
+
   if (!c)
     return (
       <div className="page center-page">

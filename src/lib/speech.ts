@@ -20,27 +20,38 @@ export const onVoices = (fn: () => void) => {
 
 export const frenchVoices = () => voices
 
-function rank(v: SpeechSynthesisVoice) {
+const MALE = /(henri|remy|rémy|paul|thomas|claude|antoine|gerard|gérard|jerome|jérôme|fabrice|alain|yves|mathieu|daniel|nicolas|jean|guillaume|male|homme)/i
+const FEMALE = /(denise|eloise|éloïse|vivienne|amelie|amélie|julie|hortense|sylvie|caroline|audrey|marie|aurelie|celine|léa|google français|female|femme|virginie|brigitte|coralie|josephine|yvette)/i
+
+export const voiceGender = (v: SpeechSynthesisVoice): 'male' | 'female' | '?' => (MALE.test(v.name) ? 'male' : FEMALE.test(v.name) ? 'female' : '?')
+
+function rank(v: SpeechSynthesisVoice, gender: 'male' | 'female') {
   let s = 0
+  const g = voiceGender(v)
+  if (g === gender) s += 100
+  else if (g !== '?') s -= 40
   if (/natural/i.test(v.name)) s += 50
   if (/online/i.test(v.name)) s += 20
   if (/google/i.test(v.name)) s += 25
-  if (/(denise|eloise|vivienne|henri|remy|amelie|thomas)/i.test(v.name)) s += 10
+  if (/multilingual/i.test(v.name)) s -= 5
   if (v.lang === 'fr-FR') s += 15
   if (/(CA|BE|CH)/.test(v.lang)) s -= 5
   return s
 }
 
-export function bestVoice(uri?: string) {
+export function bestVoice(uri?: string, gender: 'male' | 'female' = settings.gender) {
   if (uri) {
     const v = voices.find((x) => x.voiceURI === uri)
     if (v) return v
   }
-  return [...voices].sort((a, b) => rank(b) - rank(a))[0]
+  return [...voices].sort((a, b) => rank(b, gender) - rank(a, gender))[0]
 }
 
-let settings = { voiceURI: '', rate: 0.9 }
-export function setSpeechSettings(s: { voiceURI: string; rate: number }) {
+export const SPEEDS = { slow: 0.6, normal: 0.9, fast: 1.15 } as const
+export type Speed = keyof typeof SPEEDS
+
+let settings: { voiceURI: string; rate: number; gender: 'male' | 'female' } = { voiceURI: '', rate: 0.9, gender: 'male' }
+export function setSpeechSettings(s: { voiceURI: string; rate: number; gender: 'male' | 'female' }) {
   settings = s
 }
 

@@ -9,6 +9,10 @@ import { ReadingList, ReadingPage } from './pages/Reading'
 import Practice from './pages/Practice'
 import Print from './pages/Print'
 import Method from './pages/Method'
+import { ReadRulePage, ReadRulesList } from './pages/ReadRules'
+import { SongPage, SongsList } from './pages/Songs'
+import Verbs from './pages/Verbs'
+import More from './pages/More'
 
 // key={id}, чтобы при переходе к следующему уроку состояние сбрасывалось
 const Keyed = ({ C }: { C: React.ComponentType }) => {
@@ -33,6 +37,12 @@ export default function App() {
           <Route path="/pratique" element={<Practice />} />
           <Route path="/imprimer" element={<Print />} />
           <Route path="/methode" element={<Method />} />
+          <Route path="/lire" element={<ReadRulesList />} />
+          <Route path="/lire/:id" element={<Keyed C={ReadRulePage} />} />
+          <Route path="/chansons" element={<SongsList />} />
+          <Route path="/chansons/:id" element={<Keyed C={SongPage} />} />
+          <Route path="/verbes" element={<Verbs />} />
+          <Route path="/plus" element={<More />} />
           <Route path="*" element={<Today />} />
         </Route>
       </Routes>

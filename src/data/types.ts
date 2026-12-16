@@ -30,9 +30,10 @@ export type Exercise =
   | { type: 'fill'; sentence: string; ru?: string; answer: string | string[]; options?: string[]; explain?: string }
   | { type: 'order'; prompt: string; answer: string }
   | { type: 'dictation'; audio: string; ru?: string }
-  | { type: 'speak'; text: string; ru?: string }
+  | { type: 'speak'; text: string; ru?: string; hide?: boolean }
   | { type: 'match'; pairs: [string, string][] }
   | { type: 'minimal'; pair: [string, string]; ipa: [string, string] }
+  | { type: 'readpick'; word: string; options: string[]; ru?: string; pattern?: string }
 
 export interface Unit {
   id: string

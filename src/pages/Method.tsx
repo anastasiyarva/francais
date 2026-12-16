@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { method } from '../data/curriculum'
 import { useStore } from '../lib/store'
-import { frenchVoices, onVoices, speak, bestVoice, canRecognize, canRecord } from '../lib/speech'
+import { frenchVoices, onVoices, speak, bestVoice, canRecognize, canRecord, voiceGender } from '../lib/speech'
 import { today } from '../lib/text'
 
 export default function Method() {
@@ -92,11 +92,14 @@ export default function Method() {
           <select className="inp" value={current?.voiceURI ?? ''} onChange={(e) => s.setSettings({ voiceURI: e.target.value })}>
             {voices.map((v) => (
               <option key={v.voiceURI} value={v.voiceURI}>
-                {v.name} ({v.lang})
+                {voiceGender(v) === 'male' ? '♂ ' : voiceGender(v) === 'female' ? '♀ ' : ''}{v.name} ({v.lang})
               </option>
             ))}
           </select>
         </label>
+        {voices.length > 0 && !voices.some((v) => voiceGender(v) === 'male') && (
+          <p className="small muted">Мужской французский голос в этом браузере не найден. В Edge есть «Microsoft Henri Online (Natural)» и «Remy». В Windows можно добавить: Параметры, Время и язык, Речь, Добавить голоса, Français (France), голос Paul.</p>
+        )}
         {!voices.length && <p className="err small">Французский голос не найден. В Windows: Параметры, Время и язык, Речь, Добавить голоса, Français (France). Лучше всего звучат голоса Microsoft Natural в Edge.</p>}
         <label>
           Скорость речи: {s.settings.rate.toFixed(2)}
