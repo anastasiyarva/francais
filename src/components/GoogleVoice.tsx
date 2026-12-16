@@ -35,8 +35,8 @@ export function GoogleVoiceSetup() {
     <div className="card gvoice">
       <div className="row between wrap gap">
         <div>
-          <p className="eyebrow">Рекомендую</p>
-          <h2>★ HD-голос Google (как живой диктор)</h2>
+          <p className="eyebrow">По желанию</p>
+          <h2>HD-голос Google (нужен свой ключ)</h2>
         </div>
         {state === 'ok' && <span className="pill good">Подключен</span>}
       </div>

@@ -1,4 +1,5 @@
 import { ttsText } from './text'
+import { audioHash } from './audiohash'
 
 let voices: SpeechSynthesisVoice[] = []
 const listeners = new Set<() => void>()
@@ -50,13 +51,13 @@ export function bestVoice(uri?: string, gender: 'male' | 'female' = settings.gen
 export const SPEEDS = { slow: 0.6, normal: 0.9, fast: 1.15 } as const
 export type Speed = keyof typeof SPEEDS
 
-type Engine = 'neural' | 'system' | 'google'
+type Engine = 'studio' | 'neural' | 'system' | 'google'
 type SpeechSettings = { voiceURI: string; rate: number; gender: 'male' | 'female'; engine: Engine; googleKey?: string; googleVoice?: string }
-let settings: SpeechSettings = { voiceURI: '', rate: 0.9, gender: 'male', engine: 'neural' }
+let settings: SpeechSettings = { voiceURI: '', rate: 0.9, gender: 'male', engine: 'studio' }
 export function setSpeechSettings(s: Omit<SpeechSettings, 'engine'> & { engine?: Engine }) {
   const prev = settings
-  settings = { ...s, engine: s.engine ?? 'neural' }
-  if (settings.engine === 'google' && !settings.googleKey) settings.engine = 'neural'
+  settings = { ...s, engine: s.engine ?? 'studio' }
+  if (settings.engine === 'google' && !settings.googleKey) settings.engine = 'studio'
   if (settings.engine === 'neural' && (prev.gender !== settings.gender || neural.status === 'idle')) ensureNeural()
   void prev
 }
@@ -236,6 +237,7 @@ function getAudio(text: string, prio: number): Promise<string | null> {
 /** Заранее подготовить озвучку фраз, которые скоро понадобятся */
 export function prefetch(texts: (string | undefined)[]) {
   if (settings.engine === 'system') return
+  if (settings.engine === 'studio') return prefetchStudio(texts)
   if (settings.engine === 'google') {
     for (const t of texts) if (t && t.trim()) getAudio(ttsText(t), 0)
     return
@@ -291,11 +293,48 @@ function speakSystem(text: string, rate: number): Promise<void> {
   })
 }
 
+// ---- Студийная озвучка: заранее записанные mp3 голосами Microsoft Henri / Denise (бесплатно, без ключей) ----
+const studioUrl = (text: string) => `${import.meta.env.BASE_URL}audio/${settings.gender === 'male' ? 'henri' : 'denise'}/${audioHash(text)}.mp3`
+const studioMissing = new Set<string>()
+
+function playUrl(url: string, rate: number, my: number): Promise<boolean> {
+  if (my !== seq) return Promise.resolve(true)
+  return new Promise((resolve) => {
+    const a = new Audio(url)
+    a.playbackRate = Math.min(1.6, Math.max(0.5, rate / 0.9))
+    a.preservesPitch = true
+    current = a
+    a.onended = () => resolve(true)
+    a.onerror = () => resolve(false)
+    a.play().catch(() => resolve(false))
+  })
+}
+
+export function prefetchStudio(texts: (string | undefined)[]) {
+  for (const t of texts) {
+    if (!t) continue
+    const url = studioUrl(ttsText(t))
+    if (studioMissing.has(url)) continue
+    fetch(url).then((r) => !r.ok && studioMissing.add(url)).catch(() => {})
+  }
+}
+
 export async function speak(text: string, opts: { rate?: number } = {}): Promise<void> {
   const clean = ttsText(text)
   const rate = opts.rate ?? settings.rate
   const my = ++seq
   stopAll()
+  if (settings.engine === 'studio') {
+    const url = studioUrl(clean)
+    if (!studioMissing.has(url)) {
+      const ok = await playUrl(url, rate, my)
+      if (ok || my !== seq) return
+      studioMissing.add(url)
+    }
+    // Фразы нет в записанных (например, свое слово): говорит голос браузера
+    await speakSystem(clean, rate)
+    return
+  }
   if (settings.engine === 'google') {
     const ok = await speakNeural(clean, rate, my)
     if (ok || my !== seq) return

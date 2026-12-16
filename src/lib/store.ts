@@ -32,7 +32,7 @@ interface Settings {
   name: string
   theme: 'auto' | 'light' | 'dark'
   gender: 'male' | 'female'
-  engine: 'neural' | 'system' | 'google'
+  engine: 'studio' | 'neural' | 'system' | 'google'
   googleKey?: string
   googleVoice?: string
 }
@@ -74,7 +74,7 @@ const initial = {
   readings: {},
   cards: {},
   progress: {},
-  settings: { voiceURI: '', rate: 0.9, goalMinutes: 120, newCardsPerDay: 25, name: 'Настя', theme: 'auto' as const, gender: 'male' as const, engine: 'neural' as const },
+  settings: { voiceURI: '', rate: 0.9, goalMinutes: 120, newCardsPerDay: 25, name: 'Настя', theme: 'auto' as const, gender: 'male' as const, engine: 'studio' as const },
 }
 
 export const useStore = create<S>()(
@@ -163,10 +163,10 @@ export const useStore = create<S>()(
     }),
     {
       name: 'francais-v1',
-      version: 2,
+      version: 3,
       migrate: (old) => {
         const o = old as Record<string, unknown> & { settings?: Record<string, unknown> }
-        return { ...initial, ...o, progress: (o.progress as object) ?? {}, settings: { ...initial.settings, ...(o.settings ?? {}) } } as unknown as S
+        return { ...initial, ...o, progress: (o.progress as object) ?? {}, settings: { ...initial.settings, ...(o.settings ?? {}), ...((o.settings?.engine === 'neural' || !o.settings?.engine) ? { engine: 'studio' } : {}) } } as unknown as S
       },
     },
   ),
