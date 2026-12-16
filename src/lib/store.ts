@@ -32,6 +32,7 @@ interface Settings {
   name: string
   theme: 'auto' | 'light' | 'dark'
   gender: 'male' | 'female'
+  engine: 'neural' | 'system'
 }
 
 interface S {
@@ -71,7 +72,7 @@ const initial = {
   readings: {},
   cards: {},
   progress: {},
-  settings: { voiceURI: '', rate: 0.9, goalMinutes: 120, newCardsPerDay: 25, name: 'Настя', theme: 'auto' as const, gender: 'male' as const },
+  settings: { voiceURI: '', rate: 0.9, goalMinutes: 120, newCardsPerDay: 25, name: 'Настя', theme: 'auto' as const, gender: 'male' as const, engine: 'neural' as const },
 }
 
 export const useStore = create<S>()(

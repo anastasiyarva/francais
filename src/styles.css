@@ -2546,3 +2546,10 @@ mark.hl {
 .side-bottom .speed > .small {
   display: none;
 }
+.voice-status {
+  display: grid;
+  gap: 6px;
+}
+.vs-dl .progress {
+  margin-bottom: 2px;
+}

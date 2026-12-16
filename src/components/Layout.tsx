@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useStore, streak } from '../lib/store'
-import { setSpeechSettings, SPEEDS, type Speed } from '../lib/speech'
+import { useEffect as useEff2, useState } from 'react'
+import { setSpeechSettings, SPEEDS, type Speed, neural, onNeural } from '../lib/speech'
 import { today } from '../lib/text'
 
 const I = {
@@ -86,8 +87,8 @@ export function Layout() {
   const todayXp = days[today()]?.xp ?? 0
 
   useEffect(() => {
-    setSpeechSettings({ voiceURI: settings.voiceURI, rate: settings.rate, gender: settings.gender ?? 'male' })
-  }, [settings.voiceURI, settings.rate, settings.gender])
+    setSpeechSettings({ voiceURI: settings.voiceURI, rate: settings.rate, gender: settings.gender ?? 'male', engine: settings.engine ?? 'neural' })
+  }, [settings.voiceURI, settings.rate, settings.gender, settings.engine])
   useEffect(() => {
     if (settings.theme === 'auto') document.documentElement.removeAttribute('data-theme')
     else document.documentElement.setAttribute('data-theme', settings.theme)
@@ -198,6 +199,7 @@ export function SpeedSwitch({ compact }: { compact?: boolean }) {
           </button>
         ))}
       </div>
+      {!compact && <VoiceStatus />}
       {!compact && (
         <div className="seg" role="group" aria-label="Голос">
           <button className={gender === 'male' ? 'on' : ''} onClick={() => setSettings({ gender: 'male', voiceURI: '' })} title="Мужской голос">
@@ -208,6 +210,39 @@ export function SpeedSwitch({ compact }: { compact?: boolean }) {
           </button>
         </div>
       )}
+    </div>
+  )
+}
+
+export function useNeural() {
+  const [, force] = useState(0)
+  useEff2(() => onNeural(() => force((x) => x + 1)), [])
+  return neural
+}
+
+export function VoiceStatus() {
+  const n = useNeural()
+  const engine = useStore((s) => s.settings.engine ?? 'neural')
+  const setSettings = useStore((s) => s.setSettings)
+  return (
+    <div className="voice-status">
+      <div className="seg" role="group" aria-label="Движок озвучки">
+        <button className={engine === 'neural' ? 'on' : ''} onClick={() => setSettings({ engine: 'neural' })} title="Нейросетевой голос, четкое произношение">
+          ✨ ИИ-голос
+        </button>
+        <button className={engine === 'system' ? 'on' : ''} onClick={() => setSettings({ engine: 'system' })} title="Голос браузера">
+          Системный
+        </button>
+      </div>
+      {engine === 'neural' && n.status === 'downloading' && (
+        <div className="vs-dl">
+          <div className="progress thin">
+            <div style={{ width: `${Math.round(n.progress * 100)}%` }} />
+          </div>
+          <span className="small muted">Загружаю голос {Math.round(n.progress * 100)}%</span>
+        </div>
+      )}
+      {engine === 'neural' && n.status === 'error' && <span className="small err">Не удалось загрузить ИИ-голос, говорит системный</span>}
     </div>
   )
 }

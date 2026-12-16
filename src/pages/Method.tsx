@@ -3,6 +3,7 @@ import { method } from '../data/curriculum'
 import { useStore } from '../lib/store'
 import { frenchVoices, onVoices, speak, bestVoice, canRecognize, canRecord, voiceGender } from '../lib/speech'
 import { today } from '../lib/text'
+import { VoiceStatus } from '../components/Layout'
 
 export default function Method() {
   const s = useStore()
@@ -87,8 +88,13 @@ export default function Method() {
           Имя
           <input className="inp" value={s.settings.name} onChange={(e) => s.setSettings({ name: e.target.value })} />
         </label>
+        <div>
+          <b className="small">Озвучка</b>
+          <p className="small muted">✨ ИИ-голос: нейросеть Piper прямо в браузере, четкое французское произношение. Мужской голос Tom, женский Siwis. Скачивается один раз (около 60 МБ), дальше работает без интернета. Пока грузится, говорит системный голос.</p>
+          <VoiceStatus />
+        </div>
         <label>
-          Голос ({voices.length} французских найдено)
+          Системный голос ({voices.length} французских найдено)
           <select className="inp" value={current?.voiceURI ?? ''} onChange={(e) => s.setSettings({ voiceURI: e.target.value })}>
             {voices.map((v) => (
               <option key={v.voiceURI} value={v.voiceURI}>

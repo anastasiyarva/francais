@@ -50,24 +50,137 @@ export function bestVoice(uri?: string, gender: 'male' | 'female' = settings.gen
 export const SPEEDS = { slow: 0.6, normal: 0.9, fast: 1.15 } as const
 export type Speed = keyof typeof SPEEDS
 
-let settings: { voiceURI: string; rate: number; gender: 'male' | 'female' } = { voiceURI: '', rate: 0.9, gender: 'male' }
-export function setSpeechSettings(s: { voiceURI: string; rate: number; gender: 'male' | 'female' }) {
-  settings = s
+type Engine = 'neural' | 'system'
+let settings: { voiceURI: string; rate: number; gender: 'male' | 'female'; engine: Engine } = { voiceURI: '', rate: 0.9, gender: 'male', engine: 'neural' }
+export function setSpeechSettings(s: { voiceURI: string; rate: number; gender: 'male' | 'female'; engine?: Engine }) {
+  const prev = settings
+  settings = { ...s, engine: s.engine ?? 'neural' }
+  if (settings.engine === 'neural' && (prev.gender !== settings.gender || neural.status === 'idle')) ensureNeural()
 }
 
-export function speak(text: string, opts: { rate?: number } = {}): Promise<void> {
+// ---------- Нейросетевой голос (Piper, работает прямо в браузере, офлайн после загрузки) ----------
+export const NEURAL_VOICES = { male: 'fr_FR-tom-medium', female: 'fr_FR-siwis-medium' } as const
+type NeuralId = (typeof NEURAL_VOICES)[keyof typeof NEURAL_VOICES]
+type NeuralState = { status: 'idle' | 'downloading' | 'ready' | 'error'; progress: number; voice: NeuralId | null; error?: string }
+export const neural: NeuralState = { status: 'idle', progress: 0, voice: null }
+const neuralListeners = new Set<() => void>()
+export const onNeural = (fn: () => void) => {
+  neuralListeners.add(fn)
+  return () => {
+    neuralListeners.delete(fn)
+  }
+}
+const emit = () => neuralListeners.forEach((l) => l())
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let tts: any = null
+const loadLib = async () => (tts ??= await import('@diffusionstudio/vits-web'))
+let ensuring: Promise<void> | null = null
+
+export function ensureNeural(): Promise<void> {
+  const id = NEURAL_VOICES[settings.gender]
+  if (neural.voice === id && (neural.status === 'ready' || neural.status === 'downloading') && ensuring) return ensuring
+  ensuring = (async () => {
+    try {
+      const lib = await loadLib()
+      const have: string[] = await lib.stored()
+      neural.voice = id
+      if (have.includes(id)) {
+        neural.status = 'ready'
+        neural.progress = 1
+        emit()
+        return
+      }
+      neural.status = 'downloading'
+      neural.progress = 0
+      emit()
+      await lib.download(id, (p: { loaded: number; total: number; url: string }) => {
+        if (p.total && p.url.endsWith('.onnx')) {
+          neural.progress = p.loaded / p.total
+          emit()
+        }
+      })
+      neural.status = 'ready'
+      neural.progress = 1
+      emit()
+    } catch (e) {
+      neural.status = 'error'
+      neural.error = (e as Error).message
+      emit()
+    }
+  })()
+  return ensuring
+}
+
+const audioCache = new Map<string, string>()
+let current: HTMLAudioElement | null = null
+let seq = 0
+
+async function speakNeural(text: string, rate: number, my: number): Promise<boolean> {
+  if (neural.status !== 'ready' || neural.voice !== NEURAL_VOICES[settings.gender]) return false
+  const key = `${neural.voice}|${text}`
+  let url = audioCache.get(key)
+  if (!url) {
+    try {
+      const lib = await loadLib()
+      const blob: Blob = await lib.predict({ text, voiceId: neural.voice })
+      url = URL.createObjectURL(blob)
+      audioCache.set(key, url)
+      if (audioCache.size > 300) {
+        const first = audioCache.keys().next().value as string
+        URL.revokeObjectURL(audioCache.get(first)!)
+        audioCache.delete(first)
+      }
+    } catch {
+      return false
+    }
+  }
+  if (my !== seq) return true // уже запросили другую фразу
+  return new Promise((resolve) => {
+    const a = new Audio(url)
+    // Piper говорит в естественном темпе ~ как rate 0.95; скорость меняем без изменения высоты голоса
+    a.playbackRate = Math.min(1.6, Math.max(0.5, rate / 0.95))
+    a.preservesPitch = true
+    current = a
+    a.onended = () => resolve(true)
+    a.onerror = () => resolve(false)
+    a.play().catch(() => resolve(false))
+  })
+}
+
+function stopAll() {
+  if (current) {
+    current.pause()
+    current = null
+  }
+  if ('speechSynthesis' in window) speechSynthesis.cancel()
+}
+
+function speakSystem(text: string, rate: number): Promise<void> {
   return new Promise((resolve) => {
     if (!('speechSynthesis' in window)) return resolve()
-    speechSynthesis.cancel()
-    const u = new SpeechSynthesisUtterance(ttsText(text))
+    const u = new SpeechSynthesisUtterance(text)
     u.lang = 'fr-FR'
     const v = bestVoice(settings.voiceURI)
     if (v) u.voice = v
-    u.rate = opts.rate ?? settings.rate
+    u.rate = rate
     u.onend = () => resolve()
     u.onerror = () => resolve()
     speechSynthesis.speak(u)
   })
+}
+
+export async function speak(text: string, opts: { rate?: number } = {}): Promise<void> {
+  const clean = ttsText(text)
+  const rate = opts.rate ?? settings.rate
+  const my = ++seq
+  stopAll()
+  if (settings.engine === 'neural') {
+    if (neural.status === 'idle') ensureNeural()
+    const ok = await speakNeural(clean, rate, my)
+    if (ok || my !== seq) return
+  }
+  if (my !== seq) return
+  await speakSystem(clean, rate)
 }
 
 // ---------- Распознавание речи ----------
