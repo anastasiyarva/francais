@@ -73,7 +73,9 @@ export const onNeural = (fn: () => void) => {
 const emit = () => neuralListeners.forEach((l) => l())
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let tts: any = null
-const loadLib = async () => (tts ??= await import('@diffusionstudio/vits-web'))
+const loadLib = async () => (tts ??= await import('@mintplex-labs/piper-tts-web'))
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let session: any = null
 let ensuring: Promise<void> | null = null
 
 export function ensureNeural(): Promise<void> {
@@ -84,21 +86,22 @@ export function ensureNeural(): Promise<void> {
       const lib = await loadLib()
       const have: string[] = await lib.stored()
       neural.voice = id
-      if (have.includes(id)) {
-        neural.status = 'ready'
-        neural.progress = 1
+      if (!have.includes(id)) {
+        neural.status = 'downloading'
+        neural.progress = 0
         emit()
-        return
+        await lib.download(id, (p: { loaded: number; total: number; url: string }) => {
+          if (p.total && p.url.endsWith('.onnx')) {
+            neural.progress = p.loaded / p.total
+            emit()
+          }
+        })
       }
-      neural.status = 'downloading'
-      neural.progress = 0
-      emit()
-      await lib.download(id, (p: { loaded: number; total: number; url: string }) => {
-        if (p.total && p.url.endsWith('.onnx')) {
-          neural.progress = p.loaded / p.total
-          emit()
-        }
-      })
+      // Одна сессия ONNX на голос: модель грузится в память один раз, дальше фразы синтезируются быстро
+      if (!session || session.voiceId !== id) {
+        lib.TtsSession._instance = null
+        session = await lib.TtsSession.create({ voiceId: id })
+      }
       neural.status = 'ready'
       neural.progress = 1
       emit()
@@ -121,8 +124,7 @@ async function speakNeural(text: string, rate: number, my: number): Promise<bool
   let url = audioCache.get(key)
   if (!url) {
     try {
-      const lib = await loadLib()
-      const blob: Blob = await lib.predict({ text, voiceId: neural.voice })
+      const blob: Blob = await session.predict(text)
       url = URL.createObjectURL(blob)
       audioCache.set(key, url)
       if (audioCache.size > 300) {
