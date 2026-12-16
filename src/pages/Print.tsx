@@ -9,7 +9,7 @@ type Src = 'unit' | 'due' | 'all'
 export default function Print() {
   const s = useStore()
   const [src, setSrc] = useState<Src>('unit')
-  const [unitId, setUnitId] = useState(units.find((u) => !s.units[u.id])?.id ?? units[0].id)
+  const [unitId, setUnitId] = useState(units.find((u) => !(s.units[u.id]?.score > 0))?.id ?? units[0].id)
   const [reps, setReps] = useState(3)
   const [showRu, setShowRu] = useState(true)
   const [showIpa, setShowIpa] = useState(true)

@@ -4,7 +4,8 @@ import { check, normalize, shuffle, stripAccents, wordDiff, type Verdict } from 
 import { speak, prefetch } from '../lib/speech'
 import { SpeakBtn, SpeechCheck } from './Audio'
 import { useStore } from '../lib/store'
-import { Sun, Flower, Star } from './Shapes'
+import { Mascot } from './Mascot'
+import { confetti, floatText, sfx } from '../lib/fx'
 
 type Res = { ok: boolean; note?: string; answer?: string }
 type Props = { ex: Exercise; onDone: (r: Res) => void; locked: boolean }
@@ -543,10 +544,14 @@ export function Runner({ items, onFinish, title }: { items: Exercise[]; onFinish
   const [firstTry, setFirstTry] = useState<boolean[]>([])
   const [retried, setRetried] = useState<Set<number>>(new Set())
   const [finished, setFinished] = useState(false)
+  const [combo, setCombo] = useState(0)
+  const [best, setBest] = useState(0)
+  const [xpRun, setXpRun] = useState(0)
   const addXp = useStore((s) => s.addXp)
   const total = items.length
   const ex = queue[idx]
   const nextRef = useRef<HTMLButtonElement>(null)
+  const cardRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (res) nextRef.current?.focus()
@@ -572,7 +577,26 @@ export function Runner({ items, onFinish, title }: { items: Exercise[]; onFinish
   const done = (r: Res) => {
     setRes(r)
     if (idx < total) setFirstTry((f) => [...f, r.ok])
-    if (r.ok) addXp(idx < total ? 10 : 5)
+    if (r.ok) {
+      const c = combo + 1
+      setCombo(c)
+      setBest((b) => Math.max(b, c))
+      const gain = (idx < total ? 10 : 5) + (c >= 3 ? 5 : 0)
+      addXp(gain)
+      setXpRun((x) => x + gain)
+      sfx(c >= 3 && c % 3 === 0 ? 'combo' : 'good')
+      floatText(`+${gain} XP`, cardRef.current)
+      if (c >= 3 && c % 3 === 0) {
+        const r2 = cardRef.current?.getBoundingClientRect()
+        if (r2) confetti(r2.left + r2.width / 2, r2.top + 60, 26)
+      }
+    } else {
+      setCombo(0)
+      sfx('bad')
+      cardRef.current?.classList.remove('shake')
+      void cardRef.current?.offsetWidth
+      cardRef.current?.classList.add('shake')
+    }
     if (!r.ok && !retried.has(idx) && ex.type !== 'speak') {
       setQueue((q) => [...q, ex])
       setRetried((s) => new Set(s).add(queue.length))
@@ -582,6 +606,8 @@ export function Runner({ items, onFinish, title }: { items: Exercise[]; onFinish
     setRes(null)
     if (idx + 1 >= queue.length) {
       setFinished(true)
+      sfx('done')
+      setTimeout(() => confetti(window.innerWidth / 2, window.innerHeight / 3, 90), 100)
       const score = firstTry.filter(Boolean).length / total
       onFinish(score)
     } else setIdx((i) => i + 1)
@@ -591,35 +617,52 @@ export function Runner({ items, onFinish, title }: { items: Exercise[]; onFinish
     const score = Math.round((firstTry.filter(Boolean).length / total) * 100)
     return (
       <div className="finish">
-        <div className="finish-shapes">
-          <Sun size={90} spin />
-          <Flower size={70} spin />
-          <Star size={60} spin />
+        <div className="finish-mascot">
+          <Mascot mood={score >= 70 ? 'wow' : 'happy'} size={130} />
         </div>
         <h2>{score >= 90 ? 'Magnifique !' : score >= 70 ? 'Très bien !' : 'Bon travail !'}</h2>
-        <p className="big-num">{score}%</p>
-        <p className="muted">верно с первой попытки</p>
+        <div className="finish-stats">
+          <div>
+            <b>{score}%</b>
+            <span>с первой попытки</span>
+          </div>
+          <div>
+            <b>+{xpRun}</b>
+            <span>XP</span>
+          </div>
+          <div>
+            <b>{best}🔥</b>
+            <span>лучшая серия</span>
+          </div>
+        </div>
       </div>
     )
   }
 
   const Comp = map[ex.type]
+  const pct = (Math.min(idx + (res ? 1 : 0), total) / total) * 100
   return (
     <div className="runner">
-      <div className="progress">
-        <div style={{ width: `${(Math.min(idx, total) / total) * 100}%` }} />
+      <div className="runner-top">
+        <div className="progress glow">
+          <div style={{ width: `${pct}%` }} />
+        </div>
+        <span className={`combo ${combo >= 2 ? 'on' : ''}`} key={combo}>
+          {combo >= 2 ? `${combo}🔥` : ''}
+        </span>
       </div>
       <div className="row between muted small">
         <span>{title}</span>
         <span>{idx >= total ? 'Работа над ошибками' : `${idx + 1} / ${total}`}</span>
       </div>
-      <div className="ex-card" key={idx}>
+      <div className="ex-card" key={idx} ref={cardRef}>
         <Comp ex={ex} onDone={done} locked={!!res} />
       </div>
       {res && (
         <div className={`feedback ${res.ok ? 'good' : 'bad'}`}>
-          <div>
-            <strong>{res.ok ? praise[idx % praise.length] : comfort[idx % comfort.length]}</strong>
+          <Mascot mood={res.ok ? (combo >= 3 ? 'wow' : 'happy') : 'sad'} size={54} />
+          <div className="fb-text">
+            <strong>{res.ok ? (combo >= 3 ? `${combo} подряд ! Incroyable !` : praise[idx % praise.length]) : comfort[idx % comfort.length]}</strong>
             {!res.ok && res.answer && (
               <p>
                 Правильно: <span className="fr">{res.answer}</span>
@@ -628,7 +671,7 @@ export function Runner({ items, onFinish, title }: { items: Exercise[]; onFinish
             {res.note && <p className="small">{res.note}</p>}
           </div>
           <button ref={nextRef} className="btn dark" onClick={next}>
-            Дальше
+            Дальше <kbd>Enter</kbd>
           </button>
         </div>
       )}

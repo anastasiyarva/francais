@@ -7,6 +7,8 @@ import { songs } from '../data/songs'
 import { today } from '../lib/text'
 import { Sun, Flower, Gear, Poly, Star, Arch } from '../components/Shapes'
 import { SpeakBtn } from '../components/Audio'
+import { Mascot } from '../components/Mascot'
+import { useRef } from 'react'
 
 const phrases = [
   { fr: 'Petit à petit, l\'oiseau fait son nid.', ru: 'Потихоньку птичка вьет гнездо.' },
@@ -28,19 +30,20 @@ export default function Today() {
   const goal = s.settings.goalMinutes
   const pct = Math.min(1, d.minutes / goal)
   const st = streak(s.days)
-  const nextUnit = units.find((u) => !s.units[u.id]) ?? units[units.length - 1]
+  const nextUnit = units.find((u) => !(s.units[u.id]?.score > 0)) ?? units[units.length - 1]
   const nextRule = readRules.find((r) => !s.progress[r.id])
   const nextRead = readings.find((r) => !s.readings[r.id]) ?? readings[0]
   const nextSong = songs.find((x) => !s.progress[x.id]) ?? songs[0]
   const due = dueCards(s.cards, s.settings.newCardsPerDay, newLearnedToday(s.cards)).length
   const phrase = phrases[new Date().getDate() % phrases.length]
   const hour = new Date().getHours()
+  const artRef = useRef<HTMLDivElement>(null)
   const hello = hour < 5 ? 'Bonne nuit' : hour < 18 ? 'Bonjour' : 'Bonsoir'
 
   // Порядок дня: сначала самое трудное на свежую голову (чтение и урок), потом закрепление и удовольствие
   const plan: PlanItem[] = [
     nextRule && { key: 'read-rule', to: `/lire/${nextRule.id}`, time: 20, title: 'Чтение по буквам', sub: `Шаг ${nextRule.n}: ${nextRule.title}`, why: 'Учимся читать любое слово', Shape: Star, color: 'var(--lilac)' },
-    { key: 'lesson', to: `/lecon/${nextUnit.id}`, time: 40, title: `Урок ${nextUnit.n}`, sub: `${nextUnit.title} · ${nextUnit.titleRu}`, why: 'Новая грамматика и диалог', Shape: Sun, color: 'var(--yellow)' },
+    { key: 'lesson', to: `/lecon/${nextUnit.id}`, time: 40, title: `Урок ${nextUnit.n}`, sub: `${nextUnit.title} · ${nextUnit.titleRu}${s.units[nextUnit.id]?.step ? ` · продолжить: ${['диалог', 'слова', 'грамматика', 'упражнения'][Math.min(3, s.units[nextUnit.id]!.step!)]}` : ''}`, why: 'Урок засчитывается, когда пройдены упражнения', Shape: Sun, color: 'var(--yellow)' },
     { key: 'verbs', to: '/verbes', time: 15, title: 'Спряжения', sub: 'Окончания глаголов', why: 'Вспоминание, а не перечитывание', Shape: Poly, color: 'var(--green)' },
     { key: 'review', to: '/mots/revision', time: 20, title: 'Повтор слов', sub: due ? `${due} карточек ждут` : 'Все повторено', why: 'Интервалы FSRS', Shape: Gear, color: 'var(--blue)' },
     { key: 'song', to: `/chansons/${nextSong.id}`, time: 15, title: 'Песня', sub: nextSong.title, why: 'Мелодия держит слова', Shape: Flower, color: 'var(--red)' },
@@ -61,6 +64,12 @@ export default function Today() {
           <h1>
             {hello}, <em>{s.settings.name}</em> !
           </h1>
+          <div className="hero-mascot">
+            <Mascot mood={doneCount === plan.length ? 'wow' : doneCount ? 'happy' : 'think'} size={60} />
+            <div className="bubble-say">
+              {doneCount === 0 ? 'Начнем? Сегодня ' + plan.length + ' шагов, первый самый важный.' : doneCount === plan.length ? 'Tout est fait ! Ты сегодня молодец.' : `Уже ${doneCount} из ${plan.length}. Continue comme ça !`}
+            </div>
+          </div>
           <div className="day-strip">
             <span>
               🔥 <b>{st}</b> {st === 1 ? 'день' : 'дн.'} подряд
@@ -73,7 +82,16 @@ export default function Today() {
             </span>
           </div>
         </div>
-        <div className="hero-art">
+        <div
+          className="hero-art"
+          ref={artRef}
+          onMouseMove={(e) => {
+            const r = e.currentTarget.getBoundingClientRect()
+            const x = (e.clientX - r.left) / r.width - 0.5
+            const y = (e.clientY - r.top) / r.height - 0.5
+            e.currentTarget.querySelectorAll<SVGElement>('.shape').forEach((el, i) => (el.style.translate = `${x * (14 + i * 10)}px ${y * (14 + i * 10)}px`))
+          }}
+        >
           <Sun size={120} spin className="h1s" />
           <Flower size={90} className="h2s" spin />
           <Poly size={70} className="h3s" />
@@ -124,7 +142,7 @@ export default function Today() {
                   <span className="pr-n">{done ? '✓' : i + 1}</span>
                   <span className="pr-body">
                     <b>{p.title}</b>
-                    <span className="muted small">{p.sub}</span>
+                    <span className="muted small">{done ? 'Сделано сегодня. Можно еще раз' : p.sub}</span>
                   </span>
                   <span className="pr-time">{p.time} мин</span>
                 </Link>

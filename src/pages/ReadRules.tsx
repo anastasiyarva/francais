@@ -4,6 +4,7 @@ import { readRules } from '../data/reading-rules'
 import { useStore } from '../lib/store'
 import { readRuleExercises } from '../lib/gen'
 import { speak, prefetch } from '../lib/speech'
+import { sfx } from '../lib/fx'
 import { NativeLinks, SpeakBtn, SpeechCheck } from '../components/Audio'
 import { Highlight, Runner } from '../components/Exercises'
 import { Md } from '../components/Md'
@@ -198,7 +199,13 @@ function WordTile({ fr, ru, pattern, note }: { fr: string; ru: string; pattern: 
     <div className="wt-wrap">
     <button
       className={`word-tile ${open ? 'open' : ''}`}
+      onMouseMove={(e) => {
+        const r = e.currentTarget.getBoundingClientRect()
+        e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`)
+        e.currentTarget.style.setProperty('--my', `${e.clientY - r.top}px`)
+      }}
       onClick={() => {
+        sfx('tap')
         setOpen(true)
         speak(fr)
       }}

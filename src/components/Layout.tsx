@@ -4,6 +4,7 @@ import { useStore, streak } from '../lib/store'
 import { useEffect as useEff2, useState } from 'react'
 import { setSpeechSettings, SPEEDS, type Speed, neural, onNeural } from '../lib/speech'
 import { today } from '../lib/text'
+import { setSfx } from '../lib/fx'
 
 const I = {
   home: 'M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9Z',
@@ -90,6 +91,9 @@ export function Layout() {
     setSpeechSettings({ voiceURI: settings.voiceURI, rate: settings.rate, gender: settings.gender ?? 'male', engine: settings.engine ?? 'system', googleKey: settings.googleKey, googleVoice: settings.googleVoice, studioVoice: settings.studioVoice })
   }, [settings.voiceURI, settings.rate, settings.gender, settings.engine, settings.googleKey, settings.googleVoice, settings.studioVoice])
   useEffect(() => {
+    setSfx(settings.sfx !== false)
+  }, [settings.sfx])
+  useEffect(() => {
     if (settings.theme === 'auto') document.documentElement.removeAttribute('data-theme')
     else document.documentElement.setAttribute('data-theme', settings.theme)
   }, [settings.theme])
@@ -128,7 +132,12 @@ export function Layout() {
         </nav>
         <div className="side-bottom">
           <SpeedSwitch />
-          <ThemeToggle />
+          <div className="row between">
+            <ThemeToggle />
+            <button className="sfx-btn" title="Звуки ответов" onClick={() => useStore.getState().setSettings({ sfx: settings.sfx === false })}>
+              {settings.sfx === false ? '🔕' : '🔔'}
+            </button>
+          </div>
           <div className="side-stats">
             <span>
               🔥 <b>{st}</b> дн.

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useStore, dueCards, newLearnedToday, previewIntervals, Rating, State, type StoredCard } from '../lib/store'
 import { speak } from '../lib/speech'
+import { sfx } from '../lib/fx'
 import { NativeLinks, SpeakBtn, SpeechCheck } from '../components/Audio'
 import { AccentBar } from '../components/Exercises'
 import { check } from '../lib/text'
@@ -167,6 +168,7 @@ export function Review() {
     if (mode !== 'listen') speak(c.fr)
   }
   const grade = (g: Grade) => {
+    sfx(g === Rating.Again ? 'bad' : 'good')
     s.review(c.id, g)
     setCount((n) => n + 1)
     setQueue((q) => {

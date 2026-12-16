@@ -11,7 +11,7 @@ type Kind = 'dictee' | 'oral' | 'mix'
 
 export default function Practice() {
   const st = useStore()
-  const done = Object.keys(st.units)
+  const done = Object.keys(st.units).filter((k) => st.units[k].score > 0)
   const [kind, setKind] = useState<Kind | null>(null)
   const [k, setK] = useState(0)
   const items = useMemo<Exercise[]>(() => {

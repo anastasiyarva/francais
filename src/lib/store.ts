@@ -36,6 +36,7 @@ interface Settings {
   googleKey?: string
   googleVoice?: string
   studioVoice?: string
+  sfx?: boolean
 }
 
 interface S {

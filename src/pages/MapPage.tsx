@@ -5,7 +5,7 @@ import { ShapeN } from '../components/Shapes'
 
 export default function MapPage() {
   const done = useStore((s) => s.units)
-  const current = units.find((u) => !done[u.id])?.id
+  const current = units.find((u) => !(done[u.id]?.score > 0))?.id
   return (
     <div className="page">
       <header className="page-head">
