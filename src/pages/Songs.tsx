@@ -4,7 +4,7 @@ import { modernSongs, songLinks, songs } from '../data/songs'
 import { useStore } from '../lib/store'
 import { songExercises } from '../lib/gen'
 import { speak, prefetch } from '../lib/speech'
-import { SpeakBtn, SpeechCheck } from '../components/Audio'
+import { NativeLinks, SpeakBtn, SpeechCheck } from '../components/Audio'
 import { Runner } from '../components/Exercises'
 import { Star } from '../components/Shapes'
 import { alertToast } from './UnitPage'
@@ -203,6 +203,7 @@ export function SongPage() {
                   <p className="fr">{w.fr}</p>
                   <p className="ipa">{w.ipa}</p>
                   <p className="ru">{w.ru}</p>
+                  <NativeLinks word={w.fr} />
                 </div>
               ))}
             </div>

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useStore, dueCards, newLearnedToday, previewIntervals, Rating, State, type StoredCard } from '../lib/store'
 import { speak } from '../lib/speech'
-import { SpeakBtn, SpeechCheck } from '../components/Audio'
+import { NativeLinks, SpeakBtn, SpeechCheck } from '../components/Audio'
 import { AccentBar } from '../components/Exercises'
 import { check } from '../lib/text'
 import { Gear } from '../components/Shapes'
@@ -92,7 +92,7 @@ export function WordsHome() {
               <SpeakBtn text={c.fr} small />
               <span className="fr">{c.fr}</span>
               <span className="ipa">{c.ipa}</span>
-              <span className="ru">{c.ru}</span>
+              <span className="ru">{c.ru} <NativeLinks word={c.fr} /></span>
               <span className="muted small">{srcName(c.source)}</span>
               <span className={`state st-${c.card.state}`}>{['новое', 'учу', 'знаю', 'повтор'][c.card.state]}</span>
               <span className="muted small">{c.card.state === State.New ? '' : new Date(c.card.due).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })}</span>
@@ -229,6 +229,7 @@ export function Review() {
             )}
             <div className="row gap center">
               <SpeakBtn text={c.fr} small />
+              <NativeLinks word={c.fr} />
             </div>
             <SpeechCheck text={c.fr} compact />
           </div>

@@ -4,7 +4,7 @@ import { phonemeGroups, phonemes } from '../data/phonetics'
 import { useStore } from '../lib/store'
 import { phonemeExercises } from '../lib/gen'
 import { speak } from '../lib/speech'
-import { SpeakBtn, SpeechCheck } from '../components/Audio'
+import { NativeLinks, SpeakBtn, SpeechCheck } from '../components/Audio'
 import { Runner } from '../components/Exercises'
 import { Md } from '../components/Md'
 import { ShapeN } from '../components/Shapes'
@@ -100,6 +100,7 @@ export function SoundPage() {
                     <SpeakBtn text={w.fr} small />
                   </div>
                   <p className="ru">{w.ru}</p>
+                  <NativeLinks word={w.fr} />
                 </div>
               ))}
             </div>

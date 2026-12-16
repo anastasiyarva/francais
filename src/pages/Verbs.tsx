@@ -3,7 +3,7 @@ import { verbs, pronouns, pronounsRu, fullForm, type Verb } from '../data/verbs'
 import { useStore } from '../lib/store'
 import { verbExercises } from '../lib/gen'
 import { speak } from '../lib/speech'
-import { SpeakBtn } from '../components/Audio'
+import { NativeLinks, SpeakBtn } from '../components/Audio'
 import { Runner } from '../components/Exercises'
 import { Gear } from '../components/Shapes'
 
@@ -124,7 +124,7 @@ export default function Verbs() {
         <div className="card">
           <div className="row between wrap gap">
             <h2 className="fr">
-              {open.inf} <span className="muted small">{open.ru}</span>
+              {open.inf} <span className="muted small">{open.ru}</span> <NativeLinks word={open.inf} />
             </h2>
             <button className="btn ghost sm" onClick={async () => {
               for (let i = 0; i < 6; i++) await speak(fullForm(open, i))

@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { readings } from '../data/readings'
 import { useStore } from '../lib/store'
 import { speak, prefetch } from '../lib/speech'
-import { SpeakBtn } from '../components/Audio'
+import { NativeLinks, SpeakBtn } from '../components/Audio'
 import { Runner } from '../components/Exercises'
 import { Flower } from '../components/Shapes'
 import { alertToast } from './UnitPage'
@@ -150,6 +150,7 @@ export function ReadingPage() {
                   <p className="fr">{w.fr}</p>
                   <p className="ipa">{w.ipa}</p>
                   <p className="ru">{w.ru}</p>
+                  <NativeLinks word={w.fr} />
                 </div>
               ))}
             </div>

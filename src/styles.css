@@ -2629,3 +2629,19 @@ mark.hl {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+.wt-wrap {
+  display: flex;
+  flex-direction: column;
+}
+.wt-wrap .native {
+  padding-left: 6px;
+}
+.word-row .native {
+  display: inline-flex;
+  margin: 0 0 0 6px;
+}
+h2 .native {
+  display: inline-flex;
+  font-family: var(--body);
+  font-weight: 500;
+}
