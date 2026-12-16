@@ -80,6 +80,14 @@ export default function Today() {
         </div>
       </section>
 
+      {!s.settings.googleKey && (
+        <Link to="/methode" className="voice-banner">
+          <b>★ Подключи HD-голос</b>
+          <span>Живой французский диктор вместо робота. 5 минут настройки, бесплатно.</span>
+          <span className="vb-go">Настроить ›</span>
+        </Link>
+      )}
+
       {current ? (
         <Link to={current.to} className="continue" style={{ ['--c' as string]: current.color }}>
           <div className="continue-shape">

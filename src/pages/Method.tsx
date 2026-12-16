@@ -4,6 +4,7 @@ import { useStore } from '../lib/store'
 import { frenchVoices, onVoices, speak, bestVoice, canRecognize, canRecord, voiceGender } from '../lib/speech'
 import { today } from '../lib/text'
 import { VoiceStatus } from '../components/Layout'
+import { GoogleVoiceSetup } from '../components/GoogleVoice'
 
 export default function Method() {
   const s = useStore()
@@ -81,6 +82,8 @@ export default function Method() {
           ))}
         </div>
       </div>
+
+      <GoogleVoiceSetup />
 
       <div className="card settings">
         <h2>Настройки</h2>

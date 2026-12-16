@@ -32,7 +32,9 @@ interface Settings {
   name: string
   theme: 'auto' | 'light' | 'dark'
   gender: 'male' | 'female'
-  engine: 'neural' | 'system'
+  engine: 'neural' | 'system' | 'google'
+  googleKey?: string
+  googleVoice?: string
 }
 
 interface S {

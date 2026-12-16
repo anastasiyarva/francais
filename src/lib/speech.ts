@@ -50,12 +50,15 @@ export function bestVoice(uri?: string, gender: 'male' | 'female' = settings.gen
 export const SPEEDS = { slow: 0.6, normal: 0.9, fast: 1.15 } as const
 export type Speed = keyof typeof SPEEDS
 
-type Engine = 'neural' | 'system'
-let settings: { voiceURI: string; rate: number; gender: 'male' | 'female'; engine: Engine } = { voiceURI: '', rate: 0.9, gender: 'male', engine: 'neural' }
-export function setSpeechSettings(s: { voiceURI: string; rate: number; gender: 'male' | 'female'; engine?: Engine }) {
+type Engine = 'neural' | 'system' | 'google'
+type SpeechSettings = { voiceURI: string; rate: number; gender: 'male' | 'female'; engine: Engine; googleKey?: string; googleVoice?: string }
+let settings: SpeechSettings = { voiceURI: '', rate: 0.9, gender: 'male', engine: 'neural' }
+export function setSpeechSettings(s: Omit<SpeechSettings, 'engine'> & { engine?: Engine }) {
   const prev = settings
   settings = { ...s, engine: s.engine ?? 'neural' }
+  if (settings.engine === 'google' && !settings.googleKey) settings.engine = 'neural'
   if (settings.engine === 'neural' && (prev.gender !== settings.gender || neural.status === 'idle')) ensureNeural()
+  void prev
 }
 
 // ---------- Нейросетевой голос (Piper, работает прямо в браузере, офлайн после загрузки) ----------
@@ -140,6 +143,42 @@ async function toCache(key: string, blob: Blob) {
   }
 }
 
+// ---- Google Cloud Text-to-Speech (Chirp 3 HD): голос уровня диктора ----
+export const GOOGLE_VOICES = {
+  male: [
+    ['fr-FR-Chirp3-HD-Charon', 'Charon, спокойный'],
+    ['fr-FR-Chirp3-HD-Orus', 'Orus, четкий'],
+    ['fr-FR-Chirp3-HD-Fenrir', 'Fenrir, живой'],
+    ['fr-FR-Chirp3-HD-Puck', 'Puck, легкий'],
+    ['fr-FR-Neural2-B', 'Neural2 B, классический'],
+  ],
+  female: [
+    ['fr-FR-Chirp3-HD-Aoede', 'Aoede, мягкий'],
+    ['fr-FR-Chirp3-HD-Kore', 'Kore, четкий'],
+    ['fr-FR-Chirp3-HD-Leda', 'Leda, теплый'],
+    ['fr-FR-Chirp3-HD-Zephyr', 'Zephyr, светлый'],
+    ['fr-FR-Neural2-A', 'Neural2 A, классический'],
+  ],
+} as const
+
+export const googleVoiceName = () => settings.googleVoice || GOOGLE_VOICES[settings.gender][0][0]
+
+export async function googleSynth(text: string, voice = googleVoiceName(), key = settings.googleKey ?? ''): Promise<Blob> {
+  const r = await fetch(`https://texttospeech.googleapis.com/v1/text:synthesize?key=${encodeURIComponent(key)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ input: { text }, voice: { languageCode: 'fr-FR', name: voice }, audioConfig: { audioEncoding: 'MP3' } }),
+  })
+  const j = await r.json()
+  if (!r.ok) throw new Error(j?.error?.message ?? `HTTP ${r.status}`)
+  const bin = atob(j.audioContent)
+  const bytes = new Uint8Array(bin.length)
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+  return new Blob([bytes], { type: 'audio/mpeg' })
+}
+
+const voiceKey = () => (settings.engine === 'google' ? `g:${googleVoiceName()}` : NEURAL_VOICES[settings.gender])
+
 async function work() {
   if (working) return
   working = true
@@ -152,11 +191,22 @@ async function work() {
         job.resolve(cached)
         continue
       }
-      if (neural.status !== 'ready' || !session) {
-        job.resolve(null)
-        continue
+      let blob: Blob
+      if (job.key.startsWith('g:')) {
+        const v = job.key.slice(2, job.key.indexOf('|'))
+        try {
+          blob = await googleSynth(job.text, v)
+        } catch (e) {
+          if (!v.includes('Chirp')) throw e
+          blob = await googleSynth(job.text, settings.gender === 'male' ? 'fr-FR-Neural2-B' : 'fr-FR-Neural2-A')
+        }
+      } else {
+        if (neural.status !== 'ready' || !session) {
+          job.resolve(null)
+          continue
+        }
+        blob = await session.predict(job.text)
       }
-      const blob: Blob = await session.predict(job.text)
       toCache(job.key, blob)
       job.resolve(URL.createObjectURL(blob))
     } catch {
@@ -167,7 +217,7 @@ async function work() {
 }
 
 function getAudio(text: string, prio: number): Promise<string | null> {
-  const key = `${NEURAL_VOICES[settings.gender]}|${text}`
+  const key = `${voiceKey()}|${text}`
   const existing = urls.get(key)
   if (existing) {
     const job = queue.find((j) => j.key === key)
@@ -185,7 +235,11 @@ function getAudio(text: string, prio: number): Promise<string | null> {
 
 /** Заранее подготовить озвучку фраз, которые скоро понадобятся */
 export function prefetch(texts: (string | undefined)[]) {
-  if (settings.engine !== 'neural') return
+  if (settings.engine === 'system') return
+  if (settings.engine === 'google') {
+    for (const t of texts) if (t && t.trim()) getAudio(ttsText(t), 0)
+    return
+  }
   if (neural.status === 'idle') ensureNeural()
   if (neural.status !== 'ready') {
     ensureNeural().then(() => prefetch(texts))
@@ -199,14 +253,14 @@ let seq = 0
 export const isNeuralReady = () => neural.status === 'ready'
 
 async function speakNeural(text: string, rate: number, my: number): Promise<boolean> {
-  if (neural.status !== 'ready' || neural.voice !== NEURAL_VOICES[settings.gender]) return false
+  if (settings.engine === 'neural' && (neural.status !== 'ready' || neural.voice !== NEURAL_VOICES[settings.gender])) return false
   const url = await getAudio(text, 10)
   if (!url) return false
   if (my !== seq) return true // уже запросили другую фразу
   return new Promise((resolve) => {
     const a = new Audio(url)
     // Piper говорит в естественном темпе ~ как rate 0.95; скорость меняем без изменения высоты голоса
-    a.playbackRate = Math.min(1.6, Math.max(0.5, rate / 0.95))
+    a.playbackRate = Math.min(1.6, Math.max(0.5, rate / (settings.engine === 'google' ? 1 : 0.95)))
     a.preservesPitch = true
     current = a
     a.onended = () => resolve(true)
@@ -242,7 +296,10 @@ export async function speak(text: string, opts: { rate?: number } = {}): Promise
   const rate = opts.rate ?? settings.rate
   const my = ++seq
   stopAll()
-  if (settings.engine === 'neural') {
+  if (settings.engine === 'google') {
+    const ok = await speakNeural(clean, rate, my)
+    if (ok || my !== seq) return
+  } else if (settings.engine === 'neural') {
     if (neural.status === 'idle') ensureNeural()
     const ok = await speakNeural(clean, rate, my)
     if (ok || my !== seq) return

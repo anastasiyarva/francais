@@ -2553,3 +2553,47 @@ mark.hl {
 .vs-dl .progress {
   margin-bottom: 2px;
 }
+.gvoice {
+  border-width: 3px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--yellow) 18%, var(--card)), var(--card) 60%);
+}
+.steps-list {
+  padding-left: 1.3em;
+}
+.steps-list li {
+  margin-bottom: 6px;
+}
+.steps-list a {
+  color: var(--blue);
+  text-decoration: underline;
+}
+.gvoice code {
+  background: var(--bg2);
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 0.85em;
+}
+.gv-voices {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+.chip.static.on {
+  background: var(--ink);
+  color: var(--bg);
+}
+.voice-banner {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  border: 2px dashed var(--ink);
+  border-radius: 18px;
+  padding: 12px 18px;
+  margin-bottom: 16px;
+  background: color-mix(in srgb, var(--lilac) 25%, transparent);
+}
+.voice-banner .vb-go {
+  margin-left: auto;
+  font-weight: 700;
+}

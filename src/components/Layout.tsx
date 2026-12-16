@@ -87,8 +87,8 @@ export function Layout() {
   const todayXp = days[today()]?.xp ?? 0
 
   useEffect(() => {
-    setSpeechSettings({ voiceURI: settings.voiceURI, rate: settings.rate, gender: settings.gender ?? 'male', engine: settings.engine ?? 'neural' })
-  }, [settings.voiceURI, settings.rate, settings.gender, settings.engine])
+    setSpeechSettings({ voiceURI: settings.voiceURI, rate: settings.rate, gender: settings.gender ?? 'male', engine: settings.engine ?? 'neural', googleKey: settings.googleKey, googleVoice: settings.googleVoice })
+  }, [settings.voiceURI, settings.rate, settings.gender, settings.engine, settings.googleKey, settings.googleVoice])
   useEffect(() => {
     if (settings.theme === 'auto') document.documentElement.removeAttribute('data-theme')
     else document.documentElement.setAttribute('data-theme', settings.theme)
@@ -202,10 +202,10 @@ export function SpeedSwitch({ compact }: { compact?: boolean }) {
       {!compact && <VoiceStatus />}
       {!compact && (
         <div className="seg" role="group" aria-label="Голос">
-          <button className={gender === 'male' ? 'on' : ''} onClick={() => setSettings({ gender: 'male', voiceURI: '' })} title="Мужской голос">
+          <button className={gender === 'male' ? 'on' : ''} onClick={() => setSettings({ gender: 'male', voiceURI: '', googleVoice: '' })} title="Мужской голос">
             Мужской
           </button>
-          <button className={gender === 'female' ? 'on' : ''} onClick={() => setSettings({ gender: 'female', voiceURI: '' })} title="Женский голос">
+          <button className={gender === 'female' ? 'on' : ''} onClick={() => setSettings({ gender: 'female', voiceURI: '', googleVoice: '' })} title="Женский голос">
             Женский
           </button>
         </div>
@@ -224,11 +224,17 @@ export function VoiceStatus() {
   const n = useNeural()
   const engine = useStore((s) => s.settings.engine ?? 'neural')
   const setSettings = useStore((s) => s.setSettings)
+  const hasKey = !!useStore((s) => s.settings.googleKey)
   return (
     <div className="voice-status">
       <div className="seg" role="group" aria-label="Движок озвучки">
-        <button className={engine === 'neural' ? 'on' : ''} onClick={() => setSettings({ engine: 'neural' })} title="Нейросетевой голос, четкое произношение">
-          ✨ ИИ-голос
+        {hasKey && (
+          <button className={engine === 'google' ? 'on' : ''} onClick={() => setSettings({ engine: 'google' })} title="Google Chirp 3 HD, голос уровня диктора">
+            ★ HD
+          </button>
+        )}
+        <button className={engine === 'neural' ? 'on' : ''} onClick={() => setSettings({ engine: 'neural' })} title="Нейросеть Piper в браузере, офлайн">
+          ИИ офлайн
         </button>
         <button className={engine === 'system' ? 'on' : ''} onClick={() => setSettings({ engine: 'system' })} title="Голос браузера">
           Системный
