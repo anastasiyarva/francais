@@ -1,0 +1,520 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { Exercise } from '../data/types'
+import { check, normalize, shuffle, stripAccents, wordDiff, type Verdict } from '../lib/text'
+import { speak } from '../lib/speech'
+import { SpeakBtn, SpeechCheck } from './Audio'
+import { useStore } from '../lib/store'
+import { Sun, Flower, Star } from './Shapes'
+
+type Res = { ok: boolean; note?: string; answer?: string }
+type Props = { ex: Exercise; onDone: (r: Res) => void; locked: boolean }
+
+const ACCENTS = ['é', 'è', 'ê', 'à', 'â', 'ç', 'ù', 'û', 'î', 'ï', 'ô', 'œ', 'ë']
+
+export function AccentBar({ onPick }: { onPick: (c: string) => void }) {
+  return (
+    <div className="accents">
+      {ACCENTS.map((c) => (
+        <button key={c} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => onPick(c)}>
+          {c}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function useInput() {
+  const ref = useRef<HTMLInputElement>(null)
+  const [val, setVal] = useState('')
+  const insert = (c: string) => {
+    const el = ref.current
+    if (!el) return setVal((v) => v + c)
+    const s = el.selectionStart ?? val.length
+    const e = el.selectionEnd ?? val.length
+    const nv = val.slice(0, s) + c + val.slice(e)
+    setVal(nv)
+    requestAnimationFrame(() => {
+      el.focus()
+      el.setSelectionRange(s + c.length, s + c.length)
+    })
+  }
+  return { ref, val, setVal, insert }
+}
+
+const verdictRes = (v: Verdict, answer: string): Res =>
+  v === 'exact' ? { ok: true } : v === 'accents' ? { ok: true, note: `Почти! Проверь акценты: ${answer}` } : { ok: false, answer }
+
+function Options({ options, answer, locked, onPick, picked }: { options: string[]; answer: string; locked: boolean; onPick: (o: string) => void; picked: string }) {
+  return (
+    <div className="options">
+      {options.map((o, i) => (
+        <button
+          key={o}
+          className={`opt ${locked && o === answer ? 'right' : ''} ${locked && picked === o && o !== answer ? 'wrong' : ''}`}
+          disabled={locked}
+          onClick={() => onPick(o)}
+        >
+          <kbd>{i + 1}</kbd> {o}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function ChoiceEx({ ex, onDone, locked }: Props) {
+  const e = ex as Extract<Exercise, { type: 'choice' | 'listen' }>
+  const [picked, setPicked] = useState('')
+  const isListen = e.type === 'listen'
+  useEffect(() => {
+    setPicked('')
+    if (isListen) speak(e.audio)
+    else if (e.audio) speak(e.audio)
+  }, [e])
+  useKeys((k) => {
+    const n = Number(k)
+    if (!locked && n >= 1 && n <= e.options.length) pick(e.options[n - 1])
+  })
+  const pick = (o: string) => {
+    setPicked(o)
+    onDone({ ok: o === e.answer, answer: e.answer, note: e.explain })
+  }
+  return (
+    <div>
+      {isListen ? (
+        <>
+          <h3 className="q">Что ты слышишь?</h3>
+          <div className="row gap center big-audio">
+            <SpeakBtn text={e.audio} />
+            <SpeakBtn text={e.audio} slow />
+          </div>
+        </>
+      ) : (
+        <h3 className="q">
+          {e.prompt} {e.audio && <SpeakBtn text={e.audio} small />}
+        </h3>
+      )}
+      <Options options={e.options} answer={e.answer} locked={locked} picked={picked} onPick={pick} />
+      {locked && isListen && <p className="fr reveal">{e.audio}</p>}
+    </div>
+  )
+}
+
+function FillEx({ ex, onDone, locked }: Props) {
+  const e = ex as Extract<Exercise, { type: 'fill' }>
+  const ans = Array.isArray(e.answer) ? e.answer[0] : e.answer
+  const inp = useInput()
+  const [picked, setPicked] = useState('')
+  const [a, b] = e.sentence.split('___')
+  const opts = useMemo(() => (e.options ? shuffle(e.options) : null), [e])
+  useEffect(() => {
+    inp.setVal('')
+    setPicked('')
+    if (!opts) setTimeout(() => inp.ref.current?.focus(), 50)
+  }, [e])
+  useKeys((k) => {
+    const n = Number(k)
+    if (opts && !locked && n >= 1 && n <= opts.length) pick(opts[n - 1])
+  })
+  const full = (w: string) => `${a}${w}${b}`.replace(/' /g, "'")
+  const pick = (o: string) => {
+    setPicked(o)
+    const ok = o === ans
+    onDone({ ok, answer: full(ans), note: e.explain })
+    speak(full(ans))
+  }
+  const submit = () => {
+    if (locked || !inp.val.trim()) return
+    const r = verdictRes(check(inp.val, e.answer), ans)
+    onDone({ ...r, answer: full(ans), note: r.note ?? e.explain })
+    speak(full(ans))
+  }
+  return (
+    <div>
+      <h3 className="q">Вставь пропущенное</h3>
+      {e.ru && <p className="muted">{e.ru}</p>}
+      <p className="fr sentence">
+        {a}
+        <span className={`blank ${locked ? 'filled' : ''}`}>{locked ? ans : picked || inp.val || '    '}</span>
+        {b}
+      </p>
+      {opts ? (
+        <Options options={opts} answer={ans} locked={locked} picked={picked} onPick={pick} />
+      ) : (
+        <form onSubmit={(ev) => (ev.preventDefault(), submit())}>
+          <input ref={inp.ref} className="inp" value={inp.val} onChange={(ev) => inp.setVal(ev.target.value)} disabled={locked} autoCapitalize="off" autoCorrect="off" spellCheck={false} placeholder="Впиши слово" />
+          <AccentBar onPick={inp.insert} />
+          {!locked && <button className="btn primary wide">Проверить</button>}
+        </form>
+      )}
+    </div>
+  )
+}
+
+function TypeEx({ ex, onDone, locked }: Props) {
+  const e = ex as Extract<Exercise, { type: 'type' }>
+  const ans = Array.isArray(e.answer) ? e.answer[0] : e.answer
+  const inp = useInput()
+  useEffect(() => {
+    inp.setVal('')
+    setTimeout(() => inp.ref.current?.focus(), 50)
+  }, [e])
+  const submit = () => {
+    if (locked || !inp.val.trim()) return
+    const r = verdictRes(check(inp.val, e.answer), ans)
+    onDone({ ...r, answer: ans, note: r.note ?? e.explain })
+    speak(ans)
+  }
+  return (
+    <form onSubmit={(ev) => (ev.preventDefault(), submit())}>
+      <h3 className="q">{e.prompt}</h3>
+      {e.hint && <p className="muted">Подсказка: {e.hint}</p>}
+      <input ref={inp.ref} className="inp" value={inp.val} onChange={(ev) => inp.setVal(ev.target.value)} disabled={locked} autoCapitalize="off" autoCorrect="off" spellCheck={false} placeholder="Пиши по-французски" />
+      <AccentBar onPick={inp.insert} />
+      {!locked && <button className="btn primary wide">Проверить</button>}
+    </form>
+  )
+}
+
+function tokenize(s: string) {
+  return s
+    .replace(/[?!.,;:«»]/g, '')
+    .split(/\s+/)
+    .filter(Boolean)
+}
+
+function OrderEx({ ex, onDone, locked }: Props) {
+  const e = ex as Extract<Exercise, { type: 'order' }>
+  const tokens = useMemo(() => {
+    const t = tokenize(e.answer).map((w, i) => ({ w, i }))
+    let s = shuffle(t)
+    if (t.length > 1) while (s.map((x) => x.i).join() === t.map((x) => x.i).join()) s = shuffle(t)
+    return s
+  }, [e])
+  const [built, setBuilt] = useState<number[]>([])
+  useEffect(() => {
+    setBuilt([])
+  }, [e])
+  const submit = () => {
+    const said = built.map((i) => tokens.find((t) => t.i === i)!.w).join(' ')
+    const ok = normalize(said) === normalize(e.answer)
+    onDone({ ok, answer: e.answer })
+    speak(e.answer)
+  }
+  return (
+    <div>
+      <h3 className="q">Собери фразу</h3>
+      <p className="muted">{e.prompt}</p>
+      <div className="built">
+        {built.map((i) => {
+          const t = tokens.find((x) => x.i === i)!
+          return (
+            <button key={i} className="chip on" disabled={locked} onClick={() => setBuilt((b) => b.filter((x) => x !== i))}>
+              {t.w}
+            </button>
+          )
+        })}
+        {!built.length && <span className="muted small">Нажимай на слова по порядку</span>}
+      </div>
+      <div className="bank">
+        {tokens.map((t) => (
+          <button
+            key={t.i}
+            className={`chip ${built.includes(t.i) ? 'used' : ''}`}
+            disabled={locked || built.includes(t.i)}
+            onClick={() => {
+              setBuilt((b) => [...b, t.i])
+              speak(t.w, { rate: 1 })
+            }}
+          >
+            {t.w}
+          </button>
+        ))}
+      </div>
+      {!locked && (
+        <button className="btn primary wide" disabled={built.length !== tokens.length} onClick={submit}>
+          Проверить
+        </button>
+      )}
+    </div>
+  )
+}
+
+function DictationEx({ ex, onDone, locked }: Props) {
+  const e = ex as Extract<Exercise, { type: 'dictation' }>
+  const inp = useInput()
+  const [diff, setDiff] = useState<ReturnType<typeof wordDiff> | null>(null)
+  const [showRu, setShowRu] = useState(false)
+  useEffect(() => {
+    inp.setVal('')
+    setDiff(null)
+    setShowRu(false)
+    speak(e.audio)
+    setTimeout(() => inp.ref.current?.focus(), 50)
+  }, [e])
+  const submit = () => {
+    if (locked || !inp.val.trim()) return
+    const d = wordDiff(e.audio, inp.val)
+    setDiff(d)
+    const exact = normalize(inp.val) === normalize(e.audio)
+    const noAcc = stripAccents(normalize(inp.val)) === stripAccents(normalize(e.audio))
+    onDone({ ok: exact || noAcc || d.score >= 0.9, answer: e.audio, note: exact ? undefined : noAcc ? 'Проверь акценты' : undefined })
+  }
+  return (
+    <form onSubmit={(ev) => (ev.preventDefault(), submit())}>
+      <h3 className="q">Диктант: запиши, что слышишь</h3>
+      <div className="row gap center big-audio">
+        <SpeakBtn text={e.audio} />
+        <SpeakBtn text={e.audio} slow />
+        {e.ru && (
+          <button type="button" className="btn ghost sm" onClick={() => setShowRu((s) => !s)}>
+            {showRu ? e.ru : 'Перевод'}
+          </button>
+        )}
+      </div>
+      <textarea ref={inp.ref as never} className="inp area" value={inp.val} onChange={(ev) => inp.setVal(ev.target.value)} disabled={locked} autoCapitalize="off" autoCorrect="off" spellCheck={false} rows={2} onKeyDown={(ev) => ev.key === 'Enter' && !ev.shiftKey && (ev.preventDefault(), submit())} />
+      <AccentBar onPick={inp.insert} />
+      {diff && (
+        <p className="fr-line">
+          {diff.tokens.map((t, i) => (
+            <span key={i} className={t.ok ? 'ok' : 'miss'}>
+              {t.w}{' '}
+            </span>
+          ))}
+        </p>
+      )}
+      {!locked && <button className="btn primary wide">Проверить</button>}
+    </form>
+  )
+}
+
+function SpeakEx({ ex, onDone, locked }: Props) {
+  const e = ex as Extract<Exercise, { type: 'speak' }>
+  const [best, setBest] = useState(0)
+  useEffect(() => {
+    setBest(0)
+    speak(e.text)
+  }, [e])
+  return (
+    <div>
+      <h3 className="q">Послушай и повтори вслух</h3>
+      <div className="say-card">
+        <p className="fr sentence">{e.text}</p>
+        {e.ru && <p className="muted">{e.ru}</p>}
+        <div className="row gap">
+          <SpeakBtn text={e.text} />
+          <SpeakBtn text={e.text} slow />
+        </div>
+      </div>
+      <SpeechCheck key={e.text} text={e.text} onResult={(r) => setBest((b) => Math.max(b, r.score))} />
+      {!locked && (
+        <div className="row gap wrap">
+          <button className="btn primary" disabled={best === 0 && 'webkitSpeechRecognition' in window} onClick={() => onDone({ ok: best >= 0.7 || best === 0, note: best ? `Точность ${Math.round(best * 100)}%` : 'Самопроверка' })}>
+            Дальше
+          </button>
+          <button className="btn ghost" onClick={() => onDone({ ok: true, note: 'Самопроверка' })}>
+            Я сказала, пропустить проверку
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function MatchEx({ ex, onDone, locked }: Props) {
+  const e = ex as Extract<Exercise, { type: 'match' }>
+  const left = useMemo(() => shuffle(e.pairs.map((p) => p[0])), [e])
+  const right = useMemo(() => shuffle(e.pairs.map((p) => p[1])), [e])
+  const [sel, setSel] = useState<string | null>(null)
+  const [done, setDone] = useState<string[]>([])
+  const [bad, setBad] = useState<string | null>(null)
+  const [errors, setErrors] = useState(0)
+  useEffect(() => {
+    setDone([])
+    setSel(null)
+    setErrors(0)
+  }, [e])
+  const pickRight = (r: string) => {
+    if (!sel) return
+    const pair = e.pairs.find((p) => p[0] === sel)!
+    if (pair[1] === r) {
+      const nd = [...done, sel]
+      setDone(nd)
+      setSel(null)
+      if (nd.length === e.pairs.length) onDone({ ok: errors < 2, note: errors ? `Ошибок: ${errors}` : undefined })
+    } else {
+      setBad(r)
+      setErrors((x) => x + 1)
+      setTimeout(() => setBad(null), 500)
+    }
+  }
+  return (
+    <div>
+      <h3 className="q">Найди пары</h3>
+      <div className="match">
+        <div className="col">
+          {left.map((l) => (
+            <button
+              key={l}
+              className={`opt fr ${sel === l ? 'sel' : ''} ${done.includes(l) ? 'right' : ''}`}
+              disabled={locked || done.includes(l)}
+              onClick={() => {
+                setSel(l)
+                speak(l, { rate: 1 })
+              }}
+            >
+              {l}
+            </button>
+          ))}
+        </div>
+        <div className="col">
+          {right.map((r) => {
+            const used = e.pairs.some((p) => p[1] === r && done.includes(p[0]))
+            return (
+              <button key={r} className={`opt ${used ? 'right' : ''} ${bad === r ? 'wrong shake' : ''}`} disabled={locked || used} onClick={() => pickRight(r)}>
+                {r}
+              </button>
+            )
+          })}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function MinimalEx({ ex, onDone, locked }: Props) {
+  const e = ex as Extract<Exercise, { type: 'minimal' }>
+  const target = useMemo(() => Math.floor(Math.random() * 2), [e])
+  const [picked, setPicked] = useState(-1)
+  useEffect(() => {
+    setPicked(-1)
+    speak(e.pair[target])
+  }, [e, target])
+  return (
+    <div>
+      <h3 className="q">Какое слово прозвучало?</h3>
+      <div className="row gap center big-audio">
+        <SpeakBtn text={e.pair[target]} />
+        <SpeakBtn text={e.pair[target]} slow />
+      </div>
+      <div className="options two">
+        {e.pair.map((w, i) => (
+          <button
+            key={w + i}
+            className={`opt big ${locked && i === target ? 'right' : ''} ${locked && picked === i && i !== target ? 'wrong' : ''}`}
+            disabled={locked}
+            onClick={() => {
+              setPicked(i)
+              onDone({ ok: i === target, answer: `${e.pair[target]} ${e.ipa[target]}` })
+            }}
+          >
+            <span className="fr">{w}</span>
+            <span className="ipa">{e.ipa[i]}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function useKeys(fn: (k: string) => void) {
+  const ref = useRef(fn)
+  ref.current = fn
+  useEffect(() => {
+    const h = (ev: KeyboardEvent) => {
+      const t = ev.target as HTMLElement
+      if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') return
+      ref.current(ev.key)
+    }
+    window.addEventListener('keydown', h)
+    return () => window.removeEventListener('keydown', h)
+  }, [])
+}
+
+const map = { choice: ChoiceEx, listen: ChoiceEx, fill: FillEx, type: TypeEx, order: OrderEx, dictation: DictationEx, speak: SpeakEx, match: MatchEx, minimal: MinimalEx }
+
+const praise = ['Très bien !', 'Parfait !', 'Bravo !', 'Excellent !', 'Super !', 'Génial !', 'Exactement !']
+const comfort = ['Pas grave !', 'Presque !', 'On continue !', 'Courage !']
+
+// Раннер: ошибки возвращаются в конец очереди один раз (как в Duolingo)
+export function Runner({ items, onFinish, title }: { items: Exercise[]; onFinish: (score: number) => void; title?: string }) {
+  const [queue, setQueue] = useState(items)
+  const [idx, setIdx] = useState(0)
+  const [res, setRes] = useState<Res | null>(null)
+  const [firstTry, setFirstTry] = useState<boolean[]>([])
+  const [retried, setRetried] = useState<Set<number>>(new Set())
+  const [finished, setFinished] = useState(false)
+  const addXp = useStore((s) => s.addXp)
+  const total = items.length
+  const ex = queue[idx]
+  const nextRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    if (res) nextRef.current?.focus()
+  }, [res])
+
+  const done = (r: Res) => {
+    setRes(r)
+    if (idx < total) setFirstTry((f) => [...f, r.ok])
+    if (r.ok) addXp(idx < total ? 10 : 5)
+    if (!r.ok && !retried.has(idx) && ex.type !== 'speak') {
+      setQueue((q) => [...q, ex])
+      setRetried((s) => new Set(s).add(queue.length))
+    }
+  }
+  const next = () => {
+    setRes(null)
+    if (idx + 1 >= queue.length) {
+      setFinished(true)
+      const score = firstTry.filter(Boolean).length / total
+      onFinish(score)
+    } else setIdx((i) => i + 1)
+  }
+
+  if (finished) {
+    const score = Math.round((firstTry.filter(Boolean).length / total) * 100)
+    return (
+      <div className="finish">
+        <div className="finish-shapes">
+          <Sun size={90} spin />
+          <Flower size={70} spin />
+          <Star size={60} spin />
+        </div>
+        <h2>{score >= 90 ? 'Magnifique !' : score >= 70 ? 'Très bien !' : 'Bon travail !'}</h2>
+        <p className="big-num">{score}%</p>
+        <p className="muted">верно с первой попытки</p>
+      </div>
+    )
+  }
+
+  const Comp = map[ex.type]
+  return (
+    <div className="runner">
+      <div className="progress">
+        <div style={{ width: `${(Math.min(idx, total) / total) * 100}%` }} />
+      </div>
+      <div className="row between muted small">
+        <span>{title}</span>
+        <span>{idx >= total ? 'Работа над ошибками' : `${idx + 1} / ${total}`}</span>
+      </div>
+      <div className="ex-card" key={idx}>
+        <Comp ex={ex} onDone={done} locked={!!res} />
+      </div>
+      {res && (
+        <div className={`feedback ${res.ok ? 'good' : 'bad'}`}>
+          <div>
+            <strong>{res.ok ? praise[idx % praise.length] : comfort[idx % comfort.length]}</strong>
+            {!res.ok && res.answer && (
+              <p>
+                Правильно: <span className="fr">{res.answer}</span>
+              </p>
+            )}
+            {res.note && <p className="small">{res.note}</p>}
+          </div>
+          <button ref={nextRef} className="btn dark" onClick={next}>
+            Дальше
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}

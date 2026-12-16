@@ -1,0 +1,41 @@
+import { HashRouter, Route, Routes, useParams } from 'react-router-dom'
+import { Layout } from './components/Layout'
+import Today from './pages/Today'
+import MapPage from './pages/MapPage'
+import UnitPage from './pages/UnitPage'
+import { SoundPage, SoundsList } from './pages/Sounds'
+import { Review, WordsHome } from './pages/Words'
+import { ReadingList, ReadingPage } from './pages/Reading'
+import Practice from './pages/Practice'
+import Print from './pages/Print'
+import Method from './pages/Method'
+
+// key={id}, чтобы при переходе к следующему уроку состояние сбрасывалось
+const Keyed = ({ C }: { C: React.ComponentType }) => {
+  const { id } = useParams()
+  return <C key={id} />
+}
+
+export default function App() {
+  return (
+    <HashRouter>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route path="/" element={<Today />} />
+          <Route path="/carte" element={<MapPage />} />
+          <Route path="/lecon/:id" element={<Keyed C={UnitPage} />} />
+          <Route path="/sons" element={<SoundsList />} />
+          <Route path="/sons/:id" element={<Keyed C={SoundPage} />} />
+          <Route path="/mots" element={<WordsHome />} />
+          <Route path="/mots/revision" element={<Review />} />
+          <Route path="/lecture" element={<ReadingList />} />
+          <Route path="/lecture/:id" element={<Keyed C={ReadingPage} />} />
+          <Route path="/pratique" element={<Practice />} />
+          <Route path="/imprimer" element={<Print />} />
+          <Route path="/methode" element={<Method />} />
+          <Route path="*" element={<Today />} />
+        </Route>
+      </Routes>
+    </HashRouter>
+  )
+}

@@ -1,0 +1,200 @@
+import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
+import { createEmptyCard, fsrs, Rating, State, type Card, type Grade } from 'ts-fsrs'
+import { today } from './text'
+import type { Word } from '../data/types'
+
+const scheduler = fsrs({ request_retention: 0.9, enable_fuzz: true })
+
+export interface StoredCard {
+  id: string
+  fr: string
+  ru: string
+  ipa?: string
+  ex?: string
+  exRu?: string
+  source: string
+  card: Card
+}
+
+interface DayLog {
+  xp: number
+  minutes: number
+  reviews: number
+}
+
+interface Settings {
+  voiceURI: string
+  rate: number
+  goalMinutes: number
+  newCardsPerDay: number
+  name: string
+  theme: 'auto' | 'light' | 'dark'
+}
+
+interface S {
+  xp: number
+  days: Record<string, DayLog>
+  units: Record<string, { score: number; date: string; step?: number }>
+  phonemes: Record<string, { score: number; date: string }>
+  readings: Record<string, { score: number; date: string }>
+  cards: Record<string, StoredCard>
+  settings: Settings
+  addXp: (n: number) => void
+  addMinutes: (m: number) => void
+  completeUnit: (id: string, score: number) => void
+  setUnitStep: (id: string, step: number) => void
+  completePhoneme: (id: string, score: number) => void
+  completeReading: (id: string, score: number) => void
+  addWords: (words: Word[], source: string) => number
+  review: (id: string, grade: Grade) => void
+  removeCard: (id: string) => void
+  setSettings: (s: Partial<Settings>) => void
+  importState: (json: string) => void
+  reset: () => void
+}
+
+const day = (s: S, d = today()): DayLog => s.days[d] ?? { xp: 0, minutes: 0, reviews: 0 }
+
+export const cardId = (fr: string) => fr.toLowerCase().trim()
+
+const initial = {
+  xp: 0,
+  days: {},
+  units: {},
+  phonemes: {},
+  readings: {},
+  cards: {},
+  settings: { voiceURI: '', rate: 0.9, goalMinutes: 120, newCardsPerDay: 25, name: 'Настя', theme: 'auto' as const },
+}
+
+export const useStore = create<S>()(
+  persist(
+    (set, get) => ({
+      ...initial,
+      addXp: (n) =>
+        set((s) => {
+          const d = day(s)
+          return { xp: s.xp + n, days: { ...s.days, [today()]: { ...d, xp: d.xp + n } } }
+        }),
+      addMinutes: (m) =>
+        set((s) => {
+          const d = day(s)
+          return { days: { ...s.days, [today()]: { ...d, minutes: d.minutes + m } } }
+        }),
+      completeUnit: (id, score) => {
+        const prev = get().units[id]
+        set((s) => ({ units: { ...s.units, [id]: { score: Math.max(score, prev?.score ?? 0), date: today(), step: 4 } } }))
+        get().addXp(prev ? 20 : 100)
+      },
+      setUnitStep: (id, step) =>
+        set((s) => ({ units: { ...s.units, [id]: { score: s.units[id]?.score ?? 0, date: s.units[id]?.date ?? '', step: Math.max(step, s.units[id]?.step ?? 0) } } })),
+      completePhoneme: (id, score) => {
+        const prev = get().phonemes[id]
+        set((s) => ({ phonemes: { ...s.phonemes, [id]: { score: Math.max(score, prev?.score ?? 0), date: today() } } }))
+        get().addXp(prev ? 10 : 40)
+      },
+      completeReading: (id, score) => {
+        const prev = get().readings[id]
+        set((s) => ({ readings: { ...s.readings, [id]: { score: Math.max(score, prev?.score ?? 0), date: today() } } }))
+        get().addXp(prev ? 10 : 50)
+      },
+      addWords: (words, source) => {
+        let added = 0
+        set((s) => {
+          const cards = { ...s.cards }
+          for (const w of words) {
+            const id = cardId(w.fr)
+            if (cards[id]) continue
+            cards[id] = { id, fr: w.fr, ru: w.ru, ipa: w.ipa, ex: w.ex, exRu: w.exRu, source, card: createEmptyCard(new Date()) }
+            added++
+          }
+          return { cards }
+        })
+        return added
+      },
+      review: (id, grade) =>
+        set((s) => {
+          const c = s.cards[id]
+          if (!c) return {}
+          const card = reviveCard(c.card)
+          const next = scheduler.next(card, new Date(), grade).card
+          const d = day(s)
+          const xpGain = grade === Rating.Again ? 1 : 3
+          return {
+            cards: { ...s.cards, [id]: { ...c, card: next } },
+            xp: s.xp + xpGain,
+            days: { ...s.days, [today()]: { ...d, reviews: d.reviews + 1, xp: d.xp + xpGain } },
+          }
+        }),
+      removeCard: (id) =>
+        set((s) => {
+          const cards = { ...s.cards }
+          delete cards[id]
+          return { cards }
+        }),
+      setSettings: (p) => set((s) => ({ settings: { ...s.settings, ...p } })),
+      importState: (json) => {
+        const data = JSON.parse(json)
+        set({ ...initial, ...(data.state ?? data) })
+      },
+      reset: () => set({ ...initial }),
+    }),
+    { name: 'francais-v1' },
+  ),
+)
+
+export function reviveCard(c: Card): Card {
+  return { ...c, due: new Date(c.due), last_review: c.last_review ? new Date(c.last_review) : undefined }
+}
+
+export function previewIntervals(c: Card) {
+  const rec = scheduler.repeat(reviveCard(c), new Date())
+  const fmt = (d: Date) => {
+    const m = Math.round((d.getTime() - Date.now()) / 60000)
+    if (m < 60) return `${Math.max(1, m)} мин`
+    const h = Math.round(m / 60)
+    if (h < 24) return `${h} ч`
+    const dd = Math.round(h / 24)
+    if (dd < 31) return `${dd} дн`
+    return `${Math.round(dd / 30)} мес`
+  }
+  return {
+    [Rating.Again]: fmt(rec[Rating.Again].card.due),
+    [Rating.Hard]: fmt(rec[Rating.Hard].card.due),
+    [Rating.Good]: fmt(rec[Rating.Good].card.due),
+    [Rating.Easy]: fmt(rec[Rating.Easy].card.due),
+  }
+}
+
+export function dueCards(cards: Record<string, StoredCard>, newLimit: number, newDoneToday: number) {
+  const now = Date.now()
+  const all = Object.values(cards)
+  const due = all.filter((c) => c.card.state !== State.New && new Date(c.card.due).getTime() <= now)
+  const fresh = all.filter((c) => c.card.state === State.New).slice(0, Math.max(0, newLimit - newDoneToday))
+  return [...due.sort((a, b) => +new Date(a.card.due) - +new Date(b.card.due)), ...fresh]
+}
+
+export function newLearnedToday(cards: Record<string, StoredCard>) {
+  const t = today()
+  return Object.values(cards).filter((c) => {
+    if (c.card.state === State.New || !c.card.last_review) return false
+    const lr = new Date(c.card.last_review)
+    const key = `${lr.getFullYear()}-${String(lr.getMonth() + 1).padStart(2, '0')}-${String(lr.getDate()).padStart(2, '0')}`
+    return key === t && c.card.reps === 1
+  }).length
+}
+
+export function streak(days: Record<string, DayLog>) {
+  let n = 0
+  const d = new Date()
+  const key = (x: Date) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`
+  if (!(days[key(d)]?.xp > 0)) d.setDate(d.getDate() - 1)
+  while (days[key(d)]?.xp > 0) {
+    n++
+    d.setDate(d.getDate() - 1)
+  }
+  return n
+}
+
+export { Rating, State }
