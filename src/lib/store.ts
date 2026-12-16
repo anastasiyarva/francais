@@ -74,7 +74,7 @@ const initial = {
   readings: {},
   cards: {},
   progress: {},
-  settings: { voiceURI: '', rate: 0.9, goalMinutes: 120, newCardsPerDay: 25, name: 'Настя', theme: 'auto' as const, gender: 'male' as const, engine: 'studio' as const },
+  settings: { voiceURI: '', rate: 0.9, goalMinutes: 120, newCardsPerDay: 25, name: 'Настя', theme: 'auto' as const, gender: 'male' as const, engine: 'system' as const },
 }
 
 export const useStore = create<S>()(
@@ -163,10 +163,10 @@ export const useStore = create<S>()(
     }),
     {
       name: 'francais-v1',
-      version: 3,
+      version: 4,
       migrate: (old) => {
         const o = old as Record<string, unknown> & { settings?: Record<string, unknown> }
-        return { ...initial, ...o, progress: (o.progress as object) ?? {}, settings: { ...initial.settings, ...(o.settings ?? {}), ...((o.settings?.engine === 'neural' || !o.settings?.engine) ? { engine: 'studio' } : {}) } } as unknown as S
+        return { ...initial, ...o, progress: (o.progress as object) ?? {}, settings: { ...initial.settings, ...(o.settings ?? {}), ...(o.settings?.engine !== 'google' ? { engine: 'system' } : {}) } } as unknown as S
       },
     },
   ),

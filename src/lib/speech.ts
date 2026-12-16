@@ -53,11 +53,11 @@ export type Speed = keyof typeof SPEEDS
 
 type Engine = 'studio' | 'neural' | 'system' | 'google'
 type SpeechSettings = { voiceURI: string; rate: number; gender: 'male' | 'female'; engine: Engine; googleKey?: string; googleVoice?: string }
-let settings: SpeechSettings = { voiceURI: '', rate: 0.9, gender: 'male', engine: 'studio' }
+let settings: SpeechSettings = { voiceURI: '', rate: 0.9, gender: 'male', engine: 'system' }
 export function setSpeechSettings(s: Omit<SpeechSettings, 'engine'> & { engine?: Engine }) {
   const prev = settings
-  settings = { ...s, engine: s.engine ?? 'studio' }
-  if (settings.engine === 'google' && !settings.googleKey) settings.engine = 'studio'
+  settings = { ...s, engine: s.engine ?? 'system' }
+  if (settings.engine === 'google' && !settings.googleKey) settings.engine = 'system'
   if (settings.engine === 'neural' && (prev.gender !== settings.gender || neural.status === 'idle')) ensureNeural()
   void prev
 }

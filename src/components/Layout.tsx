@@ -87,7 +87,7 @@ export function Layout() {
   const todayXp = days[today()]?.xp ?? 0
 
   useEffect(() => {
-    setSpeechSettings({ voiceURI: settings.voiceURI, rate: settings.rate, gender: settings.gender ?? 'male', engine: settings.engine ?? 'studio', googleKey: settings.googleKey, googleVoice: settings.googleVoice })
+    setSpeechSettings({ voiceURI: settings.voiceURI, rate: settings.rate, gender: settings.gender ?? 'male', engine: settings.engine ?? 'system', googleKey: settings.googleKey, googleVoice: settings.googleVoice })
   }, [settings.voiceURI, settings.rate, settings.gender, settings.engine, settings.googleKey, settings.googleVoice])
   useEffect(() => {
     if (settings.theme === 'auto') document.documentElement.removeAttribute('data-theme')
@@ -222,23 +222,23 @@ export function useNeural() {
 
 export function VoiceStatus() {
   const n = useNeural()
-  const engine = useStore((s) => s.settings.engine ?? 'studio')
+  const engine = useStore((s) => s.settings.engine ?? 'system')
   const setSettings = useStore((s) => s.setSettings)
   const hasKey = !!useStore((s) => s.settings.googleKey)
   return (
     <div className="voice-status">
       <div className="seg" role="group" aria-label="Движок озвучки">
+        <button className={engine === 'system' ? 'on' : ''} onClick={() => setSettings({ engine: 'system' })} title="Голос браузера">
+          Системный
+        </button>
         <button className={engine === 'studio' ? 'on' : ''} onClick={() => setSettings({ engine: 'studio' })} title="Голоса Microsoft Henri / Denise, записанные заранее">
-          ★ Студия
+          Студия
         </button>
         {hasKey && (
           <button className={engine === 'google' ? 'on' : ''} onClick={() => setSettings({ engine: 'google' })} title="Google Chirp 3 HD, голос уровня диктора">
             ★ HD
           </button>
         )}
-        <button className={engine === 'system' ? 'on' : ''} onClick={() => setSettings({ engine: 'system' })} title="Голос браузера">
-          Системный
-        </button>
       </div>
       {engine === 'neural' && n.status === 'downloading' && (
         <div className="vs-dl">
