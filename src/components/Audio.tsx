@@ -134,3 +134,18 @@ export function SpeechCheck({ text, onResult, compact }: { text: string; onResul
     </div>
   )
 }
+
+// Живое произношение носителей: Forvo (слово) и YouGlish (слово в реальных видео)
+export function NativeLinks({ word }: { word: string }) {
+  const w = word.split('/')[0].replace(/\(.*?\)/g, '').replace(/^(le|la|les|l'|un|une|des)\s*/i, '').trim()
+  return (
+    <span className="native" onClick={(e) => e.stopPropagation()}>
+      <a href={`https://forvo.com/word/${encodeURIComponent(w)}/#fr`} target="_blank" rel="noreferrer" title="Носители на Forvo">
+        Forvo
+      </a>
+      <a href={`https://youglish.com/pronounce/${encodeURIComponent(w)}/french`} target="_blank" rel="noreferrer" title="Слово в реальных видео">
+        В видео
+      </a>
+    </span>
+  )
+}

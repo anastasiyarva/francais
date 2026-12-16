@@ -52,7 +52,7 @@ export const SPEEDS = { slow: 0.6, normal: 0.9, fast: 1.15 } as const
 export type Speed = keyof typeof SPEEDS
 
 type Engine = 'studio' | 'neural' | 'system' | 'google'
-type SpeechSettings = { voiceURI: string; rate: number; gender: 'male' | 'female'; engine: Engine; googleKey?: string; googleVoice?: string }
+type SpeechSettings = { voiceURI: string; rate: number; gender: 'male' | 'female'; engine: Engine; googleKey?: string; googleVoice?: string; studioVoice?: string }
 let settings: SpeechSettings = { voiceURI: '', rate: 0.9, gender: 'male', engine: 'system' }
 export function setSpeechSettings(s: Omit<SpeechSettings, 'engine'> & { engine?: Engine }) {
   const prev = settings
@@ -294,7 +294,19 @@ function speakSystem(text: string, rate: number): Promise<void> {
 }
 
 // ---- Студийная озвучка: заранее записанные mp3 голосами Microsoft Henri / Denise (бесплатно, без ключей) ----
-const studioUrl = (text: string) => `${import.meta.env.BASE_URL}audio/${settings.gender === 'male' ? 'henri' : 'denise'}/${audioHash(text)}.mp3`
+export const STUDIO_VOICES = {
+  male: [
+    ['remy', 'Rémy, естественный'],
+    ['henri', 'Henri, дикторский'],
+  ],
+  female: [
+    ['vivienne', 'Vivienne, естественный'],
+    ['denise', 'Denise, дикторский'],
+  ],
+} as const
+const studioDir = () => settings.studioVoice && STUDIO_VOICES[settings.gender].some((v) => v[0] === settings.studioVoice) ? settings.studioVoice : STUDIO_VOICES[settings.gender][0][0]
+export const studioSample = (dir: string, text: string) => `${import.meta.env.BASE_URL}audio/${dir}/${audioHash(ttsText(text))}.mp3`
+const studioUrl = (text: string) => `${import.meta.env.BASE_URL}audio/${studioDir()}/${audioHash(text)}.mp3`
 const studioMissing = new Set<string>()
 
 function playUrl(url: string, rate: number, my: number): Promise<boolean> {

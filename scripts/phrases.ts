@@ -76,6 +76,7 @@ for (const v of verbs) for (let i = 0; i < 6; i++) add(fullForm(v, i))
 ;[
   "Petit à petit, l'oiseau fait son nid.", "Vouloir, c'est pouvoir.", "C'est en forgeant qu'on devient forgeron.", "Qui ne tente rien n'a rien.",
   'Après la pluie, le beau temps.', "Il n'est jamais trop tard pour apprendre.", "Rome ne s'est pas faite en un jour.", "L'appétit vient en mangeant.",
+  "Bonjour, je m'appelle Anastasiya. J'habite à Tachkent.", "Les enfants mangent du pain et du fromage.", "Ma sœur a deux fleurs bleues.",
   "Bonjour Anastasiya ! Bienvenue dans ton application de français.", "Bonjour Anastasiya ! Aujourd'hui, nous allons apprendre à lire en français.",
 ].forEach(add)
 

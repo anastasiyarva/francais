@@ -35,6 +35,7 @@ interface Settings {
   engine: 'studio' | 'neural' | 'system' | 'google'
   googleKey?: string
   googleVoice?: string
+  studioVoice?: string
 }
 
 interface S {

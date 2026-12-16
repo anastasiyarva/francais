@@ -3,7 +3,12 @@
 import asyncio, json, os, sys
 import edge_tts
 
-VOICES = {"henri": "fr-FR-HenriNeural", "denise": "fr-FR-DeniseNeural"}
+VOICES = {
+    "henri": "fr-FR-HenriNeural",
+    "denise": "fr-FR-DeniseNeural",
+    "remy": "fr-FR-RemyMultilingualNeural",
+    "vivienne": "fr-FR-VivienneMultilingualNeural",
+}
 phrases = json.load(open("scripts/phrases.json", encoding="utf-8"))
 sem = asyncio.Semaphore(int(os.environ.get("TTS_CONCURRENCY", "8")))
 done = failed = 0
@@ -17,7 +22,7 @@ async def one(voice_dir, voice, h, text):
     async with sem:
         for attempt in range(4):
             try:
-                await edge_tts.Communicate(text, voice, rate="-5%").save(path + ".tmp")
+                await edge_tts.Communicate(text, voice).save(path + ".tmp")
                 os.replace(path + ".tmp", path)
                 done += 1
                 return

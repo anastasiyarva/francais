@@ -87,8 +87,8 @@ export function Layout() {
   const todayXp = days[today()]?.xp ?? 0
 
   useEffect(() => {
-    setSpeechSettings({ voiceURI: settings.voiceURI, rate: settings.rate, gender: settings.gender ?? 'male', engine: settings.engine ?? 'system', googleKey: settings.googleKey, googleVoice: settings.googleVoice })
-  }, [settings.voiceURI, settings.rate, settings.gender, settings.engine, settings.googleKey, settings.googleVoice])
+    setSpeechSettings({ voiceURI: settings.voiceURI, rate: settings.rate, gender: settings.gender ?? 'male', engine: settings.engine ?? 'system', googleKey: settings.googleKey, googleVoice: settings.googleVoice, studioVoice: settings.studioVoice })
+  }, [settings.voiceURI, settings.rate, settings.gender, settings.engine, settings.googleKey, settings.googleVoice, settings.studioVoice])
   useEffect(() => {
     if (settings.theme === 'auto') document.documentElement.removeAttribute('data-theme')
     else document.documentElement.setAttribute('data-theme', settings.theme)

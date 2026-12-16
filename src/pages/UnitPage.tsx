@@ -4,7 +4,7 @@ import { unitById, units } from '../data/curriculum'
 import { useStore } from '../lib/store'
 import { unitExercises } from '../lib/gen'
 import { speak, prefetch } from '../lib/speech'
-import { SpeakBtn, SpeechCheck } from '../components/Audio'
+import { NativeLinks, SpeakBtn, SpeechCheck } from '../components/Audio'
 import { Runner } from '../components/Exercises'
 import { Md } from '../components/Md'
 import { ShapeN } from '../components/Shapes'
@@ -156,6 +156,7 @@ export default function UnitPage() {
                     <SpeakBtn text={w.fr} small />
                   </div>
                   <p className="ru">{w.ru}</p>
+                  <NativeLinks word={w.fr} />
                   {w.ex && (
                     <p className="small">
                       <span className="fr-em">{w.ex}</span> <span className="muted">{w.exRu}</span>

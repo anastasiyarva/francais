@@ -5,6 +5,7 @@ import { frenchVoices, onVoices, speak, bestVoice, canRecognize, canRecord, voic
 import { today } from '../lib/text'
 import { VoiceStatus } from '../components/Layout'
 import { GoogleVoiceSetup } from '../components/GoogleVoice'
+import { VoiceCompare } from '../components/VoiceCompare'
 
 export default function Method() {
   const s = useStore()
@@ -82,6 +83,8 @@ export default function Method() {
           ))}
         </div>
       </div>
+
+      <VoiceCompare />
 
       <GoogleVoiceSetup />
 
