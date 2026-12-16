@@ -79,6 +79,7 @@ export function Layout() {
             </NavLink>
           ))}
         </nav>
+        <ThemeToggle />
         <div className="side-stats">
           <div>
             <span className="flame">🔥</span> <b>{st}</b> дн.
@@ -88,6 +89,9 @@ export function Layout() {
           </div>
         </div>
       </aside>
+      <div className="theme-fab">
+        <ThemeToggle compact />
+      </div>
       <main className="main">
         <Outlet />
       </main>
@@ -100,5 +104,20 @@ export function Layout() {
         ))}
       </nav>
     </div>
+  )
+}
+
+function ThemeToggle({ compact }: { compact?: boolean }) {
+  const theme = useStore((s) => s.settings.theme)
+  const setSettings = useStore((s) => s.setSettings)
+  const sysDark = typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches
+  const isDark = theme === 'dark' || (theme === 'auto' && sysDark)
+  return (
+    <button className={`theme-toggle ${compact ? 'compact' : ''}`} onClick={() => setSettings({ theme: isDark ? 'light' : 'dark' })} aria-label={isDark ? 'Светлая тема' : 'Темная тема'} title={isDark ? 'Светлая тема' : 'Темная тема'}>
+      <span className={`tt-track ${isDark ? 'dark' : ''}`}>
+        <span className="tt-knob">{isDark ? '🌙' : '☀️'}</span>
+      </span>
+      {!compact && <span>{isDark ? 'Темная тема' : 'Светлая тема'}</span>}
+    </button>
   )
 }

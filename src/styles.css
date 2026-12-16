@@ -16,6 +16,7 @@
   --bad: #e0442a;
   --shadow: 0 2px 0 #161616;
   --radius: 22px;
+  --ring-card: #161616;
   --display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
   --body: 'Inter Variable', system-ui, sans-serif;
   --serif: 'Fraunces Variable', Georgia, serif;
@@ -31,6 +32,7 @@
     --muted: #9b9184;
     --line: #34302b;
     --blue: #4d9be0;
+    --ring-card: #2172b9;
     --shadow: 0 2px 0 #000;
     color-scheme: dark;
   }
@@ -44,6 +46,7 @@
   --muted: #9b9184;
   --line: #34302b;
   --blue: #4d9be0;
+  --ring-card: #2172b9;
   --shadow: 0 2px 0 #000;
   color-scheme: dark;
 }
@@ -656,12 +659,12 @@ kbd {
   align-items: center;
   gap: 12px;
   grid-column: span 2;
-  background: var(--ink);
-  color: var(--bg);
+  background: var(--ring-card);
+  color: #fff;
 }
 .ring-stat span {
-  color: var(--bg);
-  opacity: 0.7;
+  color: #fff;
+  opacity: 0.75;
 }
 .ring-stat > div {
   display: flex;
@@ -1839,5 +1842,61 @@ audio.mine {
   }
   .ring-stat {
     grid-column: span 2;
+  }
+}
+
+/* ---------- Theme toggle ---------- */
+.theme-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  background: none;
+  padding: 6px 14px;
+  font-weight: 600;
+  color: var(--ink2);
+}
+.tt-track {
+  width: 54px;
+  height: 30px;
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+  background: var(--yellow);
+  position: relative;
+  transition: background 0.25s;
+  flex-shrink: 0;
+}
+.tt-track.dark {
+  background: var(--blue);
+}
+.tt-knob {
+  position: absolute;
+  top: 1px;
+  left: 2px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--card);
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  transition: transform 0.25s;
+}
+.tt-track.dark .tt-knob {
+  transform: translateX(23px);
+}
+.theme-fab {
+  display: none;
+}
+@media (max-width: 860px) {
+  .theme-fab {
+    display: block;
+    position: fixed;
+    top: 12px;
+    right: 8px;
+    z-index: 30;
+  }
+  .theme-toggle.compact {
+    padding: 4px;
   }
 }
