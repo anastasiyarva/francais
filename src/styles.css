@@ -3003,3 +3003,23 @@ h2 .native {
 .match .opt.right {
   opacity: 0.55;
 }
+.dict-tools {
+  margin: -6px 0 12px;
+}
+.hint-line {
+  text-align: center;
+  letter-spacing: 0.08em;
+  color: var(--blue);
+  font-size: 1.25rem;
+}
+.retry-box {
+  border: 2px dashed var(--orange);
+  border-radius: 14px;
+  padding: 10px 14px;
+  margin-top: 10px;
+  background: color-mix(in srgb, var(--orange) 10%, transparent);
+  animation: pageIn 0.25s;
+}
+.retry-box p {
+  margin: 0 0 4px;
+}

@@ -69,20 +69,38 @@ export function speakingSession(doneUnits: string[], n = 8): Exercise[] {
 
 // ---------- Чтение с нуля ----------
 
+// Порядок от узнавания к воспроизведению: правило -> слух -> чтение вслух -> письмо
 export function readRuleExercises(r: ReadRule): Exercise[] {
   const all = [...r.words, ...(r.traps ?? []).map((t) => [t[0], t[1]] as [string, string])]
   const out: Exercise[] = []
-  for (const [fr, ru] of sample(r.words, 4)) {
-    const others = sample(all.filter((w) => w[0] !== fr), 2).map((w) => w[0])
-    out.push({ type: 'readpick', word: fr, ru, pattern: r.pattern, options: shuffle([fr, ...others]) })
+  // 1. Как читается выделенное (проверяет само правило)
+  if (r.map) {
+    const re = new RegExp(r.pattern, 'i')
+    const keys = Object.keys(r.map)
+    const cands = r.words
+      .map(([fr, ru]) => {
+        const m = fr.match(re)
+        const k = m && keys.find((x) => x.toLowerCase() === m[0].toLowerCase().trim())
+        return k ? { fr, ru, ans: r.map![k] } : null
+      })
+      .filter(Boolean) as { fr: string; ru: string; ans: string }[]
+    for (const c of sample(cands, 3)) {
+      const pool = Array.from(new Set([...(r.naive ?? []), ...Object.values(r.map)])).filter((x) => x !== c.ans)
+      out.push({ type: 'soundpick', word: c.fr, pattern: r.pattern, answer: c.ans, ru: c.ru, options: shuffle([c.ans, ...sample(pool, 2)]) })
+    }
   }
+  // 2. Слушаю и узнаю написание
   for (const [fr] of sample(r.words, 3)) {
     const others = sample(all.filter((w) => w[0] !== fr), 3).map((w) => w[0])
     out.push({ type: 'listen', audio: fr, options: shuffle([fr, ...others]), answer: fr })
   }
-  for (const [fr, ru] of sample(all, 3)) out.push({ type: 'speak', text: fr, ru: `Прочитай вслух: ${ru}` })
+  // 3. Читаю сама, потом проверяю
+  for (const [fr, ru] of sample(all, 2)) out.push({ type: 'speak', text: fr, ru, readFirst: true })
+  // 4. Пишу на слух: сначала слова
+  for (const [fr, ru] of sample(r.words, 2)) out.push({ type: 'dictation', audio: fr, ru })
+  // 5. Фраза: прочитать и записать
+  out.push({ type: 'speak', text: r.read.fr, ru: r.read.ru, readFirst: true })
   out.push({ type: 'dictation', audio: r.read.fr, ru: r.read.ru })
-  out.push({ type: 'speak', text: r.read.fr, ru: r.read.ru })
   return out
 }
 

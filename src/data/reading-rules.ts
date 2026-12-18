@@ -13,6 +13,9 @@ export interface ReadRule {
   words: [string, string][]
   traps?: [string, string, string][] // слово, перевод, почему ловушка
   read: { fr: string; ru: string }
+  // как звучит выделенное (по-русски, приблизительно) и типичные ошибки чтения
+  map?: Record<string, string>
+  naive?: string[]
 }
 
 export const readRules: ReadRule[] = [
@@ -31,6 +34,8 @@ export const readRules: ReadRule[] = [
       ['avec', 'с', 'c на конце читается'], ['sel', 'соль', 'l на конце читается'], ['bus', 'автобус', 'исключение: s читается'],
     ],
     read: { fr: 'Le petit chat est très grand.', ru: 'Маленький кот очень большой.' },
+    map: { e: 'не читается', s: 'не читается', t: 'не читается', d: 'не читается', x: 'не читается', z: 'не читается', p: 'не читается', ent: 'не читается' },
+    naive: ['читается, как пишется', 'читается тихо, но слышно'],
   },
   {
     id: 'rr-02',
@@ -43,6 +48,8 @@ export const readRules: ReadRule[] = [
     words: [['vous', 'вы'], ['nous', 'мы'], ['jour', 'день'], ['rouge', 'красный'], ['tu', 'ты'], ['rue', 'улица'], ['salut', 'привет'], ['musique', 'музыка']],
     traps: [['où', 'где', 'ù с акцентом, звук тот же [u]']],
     read: { fr: 'Tu vas où ? Nous allons dans la rue.', ru: 'Куда ты идешь? Мы идем на улицу.' },
+    map: { ou: 'у', u: 'ю (губы трубочкой)' },
+    naive: ['оу', 'у-ы', 'а'],
   },
   {
     id: 'rr-03',
@@ -55,6 +62,8 @@ export const readRules: ReadRule[] = [
     words: [['moi', 'я'], ['toi', 'ты'], ['trois', 'три'], ['soir', 'вечер'], ['voiture', 'машина'], ['boire', 'пить'], ['noir', 'черный'], ['froid', 'холодный']],
     traps: [['voyage', 'путешествие', 'oy перед гласной: [waj]']],
     read: { fr: 'Moi, je bois trois fois le soir.', ru: 'Я пью три раза вечером.' },
+    map: { oi: 'уа', oy: 'уай' },
+    naive: ['ои', 'ой', 'оя'],
   },
   {
     id: 'rr-04',
@@ -66,6 +75,8 @@ export const readRules: ReadRule[] = [
     hint: '*beau* = «бо», а не «беау». Три буквы, один звук.',
     words: [['eau', 'вода'], ['beau', 'красивый'], ['gâteau', 'торт'], ['chaud', 'горячий'], ['jaune', 'желтый'], ['aussi', 'тоже'], ['hôtel', 'отель'], ['bientôt', 'скоро']],
     read: { fr: 'Il fait chaud, je veux de l\'eau et un gâteau.', ru: 'Жарко, я хочу воды и торт.' },
+    map: { eau: 'о', au: 'о', ô: 'о' },
+    naive: ['ау', 'еау', 'ео'],
   },
   {
     id: 'rr-05',
@@ -78,6 +89,8 @@ export const readRules: ReadRule[] = [
     words: [['café', 'кофе'], ['été', 'лето'], ['parler', 'говорить'], ['manger', 'есть'], ['chez', 'у'], ['vous avez', 'у вас есть'], ['et', 'и'], ['étudiant', 'студент']],
     traps: [['mer', 'море', 'короткое слово: -er = [ɛʁ], r читается'], ['hiver', 'зима', 'то же: [ivɛʁ]']],
     read: { fr: 'En été, j\'aime manger au café.', ru: 'Летом я люблю есть в кафе.' },
+    map: { é: 'э (узкое)', er: 'э (r молчит)', ez: 'э (z молчит)', et: 'э (t молчит)' },
+    naive: ['ер', 'ез', 'ет'],
   },
   {
     id: 'rr-06',
@@ -89,6 +102,8 @@ export const readRules: ReadRule[] = [
     hint: '*lait* = «лэ», *neige* = «нэж».',
     words: [['mère', 'мать'], ['père', 'отец'], ['fête', 'праздник'], ['tête', 'голова'], ['lait', 'молоко'], ['maison', 'дом'], ['neige', 'снег'], ['seize', 'шестнадцать']],
     read: { fr: 'Mon père et ma mère font la fête à la maison.', ru: 'Мои родители устраивают праздник дома.' },
+    map: { è: 'э (открытое)', ê: 'э (открытое)', ai: 'э (открытое)', ei: 'э (открытое)' },
+    naive: ['аи', 'еи', 'е (как ё)'],
   },
   {
     id: 'rr-07',
@@ -100,6 +115,8 @@ export const readRules: ReadRule[] = [
     hint: 'Округли губы и скажи «э».',
     words: [['deux', 'два'], ['bleu', 'синий'], ['peu', 'мало'], ['heure', 'час'], ['sœur', 'сестра'], ['fleur', 'цветок'], ['jeune', 'молодой'], ['cœur', 'сердце']],
     read: { fr: 'Ma sœur a deux fleurs bleues.', ru: 'У моей сестры два синих цветка.' },
+    map: { eu: 'ё (без й)', œu: 'ё (без й)' },
+    naive: ['еу', 'эу', 'ю'],
   },
   {
     id: 'rr-08',
@@ -123,6 +140,8 @@ export const readRules: ReadRule[] = [
     words: [['France', 'Франция'], ['enfant', 'ребенок'], ['temps', 'время'], ['chambre', 'комната'], ['grand', 'большой'], ['manger', 'есть'], ['ensemble', 'вместе'], ['lent', 'медленный']],
     traps: [['examen', 'экзамен', 'на конце -en здесь [ɛ̃]']],
     read: { fr: 'En France, les enfants mangent ensemble.', ru: 'Во Франции дети едят вместе.' },
+    map: { an: 'а в нос', am: 'а в нос', en: 'а в нос', em: 'а в нос' },
+    naive: ['ан', 'ен', 'ам'],
   },
   {
     id: 'rr-10',
@@ -134,6 +153,8 @@ export const readRules: ReadRule[] = [
     hint: '*bonbon* = два одинаковых носовых.',
     words: [['bon', 'хороший'], ['nom', 'фамилия'], ['maison', 'дом'], ['onze', 'одиннадцать'], ['bonjour', 'здравствуйте'], ['nous avons', 'у нас есть'], ['pont', 'мост'], ['monde', 'мир']],
     read: { fr: 'Bonjour, mon nom est Léon et ma maison est sur le pont.', ru: 'Здравствуйте, меня зовут Леон, и мой дом на мосту.' },
+    map: { on: 'о в нос', om: 'о в нос' },
+    naive: ['он', 'ом', 'ан'],
   },
   {
     id: 'rr-11',
@@ -145,6 +166,8 @@ export const readRules: ReadRule[] = [
     hint: 'Сейчас большинство французов произносит **un** так же, как **in**.',
     words: [['vin', 'вино'], ['pain', 'хлеб'], ['matin', 'утро'], ['main', 'рука'], ['plein', 'полный'], ['un', 'один'], ['lundi', 'понедельник'], ['important', 'важный']],
     read: { fr: 'Lundi matin, un bon pain et du vin.', ru: 'В понедельник утром хороший хлеб и вино.' },
+    map: { ain: 'э в нос', ein: 'э в нос', aim: 'э в нос', in: 'э в нос', im: 'э в нос', un: 'э в нос', um: 'э в нос', yn: 'э в нос' },
+    naive: ['ин', 'аин', 'ун'],
   },
   {
     id: 'rr-12',
@@ -168,6 +191,8 @@ export const readRules: ReadRule[] = [
     hint: '*ga, go, gu* как «г», *ge, gi* как «ж». *ça* = «са».',
     words: [['ici', 'здесь'], ['ça', 'это'], ['garçon', 'мальчик'], ['café', 'кофе'], ['rouge', 'красный'], ['gâteau', 'торт'], ['guitare', 'гитара'], ['nous mangeons', 'мы едим']],
     read: { fr: 'Ce garçon mange un gâteau ici, à la gare.', ru: 'Этот мальчик ест торт здесь, на вокзале.' },
+    map: { ç: 'с', ce: 'с', ci: 'с', cy: 'с', ge: 'ж', gi: 'ж', gy: 'ж', gu: 'г (u молчит)' },
+    naive: ['к', 'г', 'гу', 'ч'],
   },
   {
     id: 'rr-14',
@@ -179,6 +204,8 @@ export const readRules: ReadRule[] = [
     hint: '*qui* = «ки», а не «кви». *montagne* = «монтань».',
     words: [['chat', 'кот'], ['chocolat', 'шоколад'], ['photo', 'фото'], ['thé', 'чай'], ['qui', 'кто'], ['quatre', 'четыре'], ['montagne', 'гора'], ['Espagne', 'Испания']],
     read: { fr: 'Qui veut du thé et du chocolat à la montagne ?', ru: 'Кто хочет чаю и шоколада в горах?' },
+    map: { ch: 'ш', ph: 'ф', th: 'т', qu: 'к', gn: 'нь' },
+    naive: ['ч', 'пх', 'кв', 'гн', 'тх'],
   },
   {
     id: 'rr-15',
@@ -203,6 +230,8 @@ export const readRules: ReadRule[] = [
     words: [['fille', 'дочь'], ['famille', 'семья'], ['travail', 'работа'], ['soleil', 'солнце'], ['bouteille', 'бутылка'], ['feuille', 'лист'], ['juillet', 'июль'], ['ville', 'город']],
     traps: [['ville', 'город', 'исключение: [vil]'], ['mille', 'тысяча', 'исключение: [mil]']],
     read: { fr: 'En juillet, la famille travaille au soleil.', ru: 'В июле семья работает на солнце.' },
+    map: { ill: 'й', ail: 'ай', eil: 'эй', euil: 'ёй' },
+    naive: ['ил', 'аиль', 'ейль'],
   },
   {
     id: 'rr-17',
@@ -214,6 +243,8 @@ export const readRules: ReadRule[] = [
     hint: '*bien* = «бьен» в нос, *huit* = «юит» одним слогом.',
     words: [['loin', 'далеко'], ['point', 'точка'], ['bien', 'хорошо'], ['rien', 'ничего'], ['avion', 'самолет'], ['huit', 'восемь'], ['nuit', 'ночь'], ['je suis', 'я есть']],
     read: { fr: 'Je suis bien, mais l\'avion est loin, et il est huit heures du soir.', ru: 'Мне хорошо, но самолет далеко, и уже восемь вечера.' },
+    map: { oin: 'уэ в нос', ien: 'йэ в нос', ion: 'йо в нос', ui: 'юи одним слогом' },
+    naive: ['оин', 'иен', 'ион', 'уи'],
   },
   {
     id: 'rr-18',
@@ -226,6 +257,8 @@ export const readRules: ReadRule[] = [
     words: [['information', 'информация'], ['nation', 'нация'], ['attention', 'внимание'], ['question', 'вопрос'], ['télévision', 'телевизор'], ['station', 'станция'], ['addition', 'счет'], ['décision', 'решение']],
     traps: [['question', 'вопрос', 'после s: [kɛstjɔ̃], t читается как t']],
     read: { fr: 'Attention : une question à la station de métro !', ru: 'Внимание: вопрос на станции метро!' },
+    map: { tion: 'сьо в нос', sion: 'зьо в нос' },
+    naive: ['тион', 'сион', 'шн'],
   },
   {
     id: 'rr-19',

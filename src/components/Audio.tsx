@@ -6,6 +6,7 @@ export function SpeakBtn({ text, slow, small, label }: { text: string; slow?: bo
   const [on, setOn] = useState(false)
   return (
     <button
+      type="button"
       className={`speak ${small ? 'sm' : ''} ${on ? 'on' : ''}`}
       onClick={async (e) => {
         e.stopPropagation()
@@ -98,12 +99,12 @@ export function SpeechCheck({ text, onResult, compact }: { text: string; onResul
     <div className={`speech ${compact ? 'compact' : ''}`}>
       <div className="row gap">
         {canRecognize && (
-          <button className={`btn mic ${state === 'listening' ? 'live' : ''}`} onClick={listen} disabled={state === 'listening'}>
+          <button type="button" className={`btn mic ${state === 'listening' ? 'live' : ''}`} onClick={listen} disabled={state === 'listening'}>
             <MicIcon /> {state === 'listening' ? 'Слушаю…' : 'Сказать'}
           </button>
         )}
         {canRecord && (
-          <button className={`btn ghost ${rec ? 'live' : ''}`} onClick={toggleRec}>
+          <button type="button" className={`btn ghost ${rec ? 'live' : ''}`} onClick={toggleRec}>
             <span className="dot" /> {rec ? 'Стоп' : 'Записать себя'}
           </button>
         )}

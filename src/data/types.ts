@@ -29,11 +29,12 @@ export type Exercise =
   | { type: 'type'; prompt: string; answer: string | string[]; hint?: string; explain?: string }
   | { type: 'fill'; sentence: string; ru?: string; answer: string | string[]; options?: string[]; explain?: string }
   | { type: 'order'; prompt: string; answer: string }
-  | { type: 'dictation'; audio: string; ru?: string }
-  | { type: 'speak'; text: string; ru?: string; hide?: boolean }
+  | { type: 'dictation'; audio: string; ru?: string; hint?: boolean }
+  | { type: 'speak'; text: string; ru?: string; hide?: boolean; readFirst?: boolean }
   | { type: 'match'; pairs: [string, string][] }
   | { type: 'minimal'; pair: [string, string]; ipa: [string, string] }
   | { type: 'readpick'; word: string; options: string[]; ru?: string; pattern?: string }
+  | { type: 'soundpick'; word: string; pattern: string; options: string[]; answer: string; ru?: string }
 
 export interface Unit {
   id: string

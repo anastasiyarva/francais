@@ -245,20 +245,34 @@ function DictationEx({ ex, onDone, locked }: Props) {
   const inp = useInput()
   const [diff, setDiff] = useState<ReturnType<typeof wordDiff> | null>(null)
   const [showRu, setShowRu] = useState(false)
+  const [tries, setTries] = useState(0)
+  const [hint, setHint] = useState(false)
+  const target = useMemo(() => e.audio.replace(/[«»]/g, '').trim(), [e])
+  const nWords = target.split(/\s+/).length
   useEffect(() => {
     inp.setVal('')
     setDiff(null)
     setShowRu(false)
+    setTries(0)
+    setHint(false)
     speak(e.audio)
     setTimeout(() => inp.ref.current?.focus(), 50)
   }, [e])
   const submit = () => {
     if (locked || !inp.val.trim()) return
-    const d = wordDiff(e.audio, inp.val)
+    const d = wordDiff(target, inp.val)
     setDiff(d)
-    const exact = normalize(inp.val) === normalize(e.audio)
-    const noAcc = stripAccents(normalize(inp.val)) === stripAccents(normalize(e.audio))
-    onDone({ ok: exact || noAcc || d.score >= 0.9, answer: e.audio, note: exact ? undefined : noAcc ? 'Проверь акценты' : undefined })
+    const exact = normalize(inp.val) === normalize(target)
+    const noAcc = stripAccents(normalize(inp.val)) === stripAccents(normalize(target))
+    const ok = exact || noAcc
+    if (ok) return onDone({ ok: true, answer: target, note: exact ? undefined : 'Верно, но проверь акценты' })
+    if (tries === 0) {
+      // Первая ошибка не засчитывается: показываем, где ошибка, и даем исправить
+      setTries(1)
+      speak(e.audio)
+      return
+    }
+    onDone({ ok: d.score >= 0.85, answer: target, note: d.score >= 0.85 ? 'Почти идеально, сравни с ответом' : undefined })
   }
   return (
     <form onSubmit={(ev) => (ev.preventDefault(), submit())}>
@@ -266,15 +280,45 @@ function DictationEx({ ex, onDone, locked }: Props) {
       <div className="row gap center big-audio">
         <SpeakBtn text={e.audio} />
         <SpeakBtn text={e.audio} slow />
+      </div>
+      <div className="row gap-s center wrap dict-tools">
+        <span className="pill">{nWords === 1 ? '1 слово' : `${nWords} ${nWords < 5 ? 'слова' : 'слов'}`}</span>
         {e.ru && (
-          <button type="button" className="btn ghost sm" onClick={() => setShowRu((s) => !s)}>
+          <button type="button" className="btn ghost sm" onClick={() => setShowRu((x) => !x)}>
             {showRu ? e.ru : 'Перевод'}
           </button>
         )}
+        <button type="button" className="btn ghost sm" onClick={() => setHint(true)} disabled={hint}>
+          Подсказка
+        </button>
       </div>
-      <textarea ref={inp.ref as never} className="inp area" value={inp.val} onChange={(ev) => inp.setVal(ev.target.value)} disabled={locked} autoCapitalize="off" autoCorrect="off" spellCheck={false} rows={2} onKeyDown={(ev) => ev.key === 'Enter' && !ev.shiftKey && (ev.preventDefault(), submit())} />
+      {hint && (
+        <p className="fr hint-line">
+          {target.split(/\s+/).map((w, i) => (
+            <span key={i}>
+              {w[0]}
+              {w.slice(1).replace(/[^\s'’,.!?;:-]/g, '·')}{' '}
+            </span>
+          ))}
+        </p>
+      )}
+      <textarea ref={inp.ref as never} className="inp area" value={inp.val} onChange={(ev) => inp.setVal(ev.target.value)} disabled={locked} autoCapitalize="off" autoCorrect="off" spellCheck={false} rows={2} placeholder="Пиши здесь, слушать можно сколько угодно" onKeyDown={(ev) => ev.key === 'Enter' && !ev.shiftKey && (ev.preventDefault(), submit())} />
       <AccentBar onPick={inp.insert} />
-      {diff && (
+      {diff && tries === 1 && !locked && (
+        <div className="retry-box">
+          <p className="small">
+            <b>Почти!</b> Зеленое написано верно, красное надо исправить. Послушай еще раз и поправь:
+          </p>
+          <p className="fr-line">
+            {diff.tokens.map((t, i) => (
+              <span key={i} className={t.ok ? 'ok' : 'miss'}>
+                {t.ok ? t.w : '_'.repeat(Math.max(2, t.w.length))}{' '}
+              </span>
+            ))}
+          </p>
+        </div>
+      )}
+      {diff && locked && (
         <p className="fr-line">
           {diff.tokens.map((t, i) => (
             <span key={i} className={t.ok ? 'ok' : 'miss'}>
@@ -283,8 +327,33 @@ function DictationEx({ ex, onDone, locked }: Props) {
           ))}
         </p>
       )}
-      {!locked && <button className="btn primary wide">Проверить</button>}
+      {!locked && <button className="btn primary wide">{tries ? 'Проверить еще раз' : 'Проверить'}</button>}
     </form>
+  )
+}
+
+function SoundPickEx({ ex, onDone, locked }: Props) {
+  const e = ex as Extract<Exercise, { type: 'soundpick' }>
+  const [picked, setPicked] = useState('')
+  useEffect(() => setPicked(''), [e])
+  useKeys((k) => {
+    const n = Number(k)
+    if (!locked && n >= 1 && n <= e.options.length) pick(e.options[n - 1])
+  })
+  const pick = (o: string) => {
+    setPicked(o)
+    onDone({ ok: o === e.answer, answer: `${e.word}: ${e.answer}` })
+    speak(e.word)
+  }
+  return (
+    <div>
+      <h3 className="q">Как читается выделенное?</h3>
+      <p className="fr readword">
+        <Highlight word={e.word} pattern={e.pattern} />
+      </p>
+      {locked && e.ru && <p className="muted center">{e.ru}</p>}
+      <Options options={e.options} answer={e.answer} locked={locked} picked={picked} onPick={pick} />
+    </div>
   )
 }
 
@@ -292,10 +361,12 @@ function SpeakEx({ ex, onDone, locked }: Props) {
   const e = ex as Extract<Exercise, { type: 'speak' }>
   const [best, setBest] = useState(0)
   const [shown, setShown] = useState(!e.hide)
+  const [heard, setHeard] = useState(!e.readFirst)
   useEffect(() => {
     setBest(0)
     setShown(!e.hide)
-    if (!e.hide) speak(e.text)
+    setHeard(!e.readFirst)
+    if (!e.hide && !e.readFirst) speak(e.text)
   }, [e])
   const reveal = () => {
     setShown(true)
@@ -303,13 +374,18 @@ function SpeakEx({ ex, onDone, locked }: Props) {
   }
   return (
     <div>
-      <h3 className="q">{e.hide ? 'Вспомни и скажи вслух' : 'Послушай и повтори вслух'}</h3>
+      <h3 className="q">{e.hide ? 'Вспомни и скажи вслух' : e.readFirst ? 'Прочитай вслух сама' : 'Послушай и повтори вслух'}</h3>
+      {e.readFirst && !heard && <p className="small muted">Сначала прочитай по правилам, потом нажми «Сказать» или открой правильное звучание.</p>}
       <div className="say-card">
         {e.hide && e.ru && <p className="big">{e.ru}</p>}
         {shown ? <p className="fr sentence">{e.text}</p> : <p className="fr sentence muted">? ? ?</p>}
         {!e.hide && e.ru && <p className="muted">{e.ru}</p>}
         <div className="row gap">
-          {shown ? (
+          {shown && !heard ? (
+            <button type="button" className="btn ghost sm" onClick={() => (setHeard(true), speak(e.text))}>
+              Послушать, как правильно
+            </button>
+          ) : shown ? (
             <>
               <SpeakBtn text={e.text} />
               <SpeakBtn text={e.text} slow />
@@ -327,6 +403,10 @@ function SpeakEx({ ex, onDone, locked }: Props) {
         onResult={(r) => {
           setBest((b) => Math.max(b, r.score))
           if (!shown) reveal()
+          if (!heard) {
+            setHeard(true)
+            setTimeout(() => speak(e.text), 400)
+          }
         }}
       />
       {!locked && (
@@ -531,7 +611,7 @@ export function Highlight({ word, pattern }: { word: string; pattern: string }) 
   )
 }
 
-const map = { readpick: ReadPickEx, choice: ChoiceEx, listen: ChoiceEx, fill: FillEx, type: TypeEx, order: OrderEx, dictation: DictationEx, speak: SpeakEx, match: MatchEx, minimal: MinimalEx }
+const map = { soundpick: SoundPickEx, readpick: ReadPickEx, choice: ChoiceEx, listen: ChoiceEx, fill: FillEx, type: TypeEx, order: OrderEx, dictation: DictationEx, speak: SpeakEx, match: MatchEx, minimal: MinimalEx }
 
 const praise = ['Très bien !', 'Parfait !', 'Bravo !', 'Excellent !', 'Super !', 'Génial !', 'Exactement !']
 const comfort = ['Pas grave !', 'Presque !', 'On continue !', 'Courage !']
@@ -567,6 +647,7 @@ export function Runner({ items, onFinish, title }: { items: Exercise[]; onFinish
       else if (e.type === 'speak') texts.push(e.text)
       else if (e.type === 'order') texts.push(e.answer)
       else if (e.type === 'readpick') texts.push(...e.options)
+      else if (e.type === 'soundpick') texts.push(e.word)
       else if (e.type === 'minimal') texts.push(...e.pair)
       else if (e.type === 'match') texts.push(...e.pairs.map((p) => p[0]))
       else if (e.type === 'type') texts.push(Array.isArray(e.answer) ? e.answer[0] : e.answer)
