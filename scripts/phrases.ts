@@ -7,7 +7,10 @@ import { readings } from '../src/data/readings'
 import { readRules } from '../src/data/reading-rules'
 import { songs, modernSongs } from '../src/data/songs'
 import { verbs, fullForm } from '../src/data/verbs'
-import { ttsText, head } from '../src/lib/text'
+import { fillText, ttsText, head } from '../src/lib/text'
+import { wordSets } from '../src/data/sets'
+import { functionWords } from '../src/data/function-words'
+import { sverbs, subjects } from '../src/lib/sentences'
 import { audioHash } from '../src/lib/audiohash'
 
 const set = new Set<string>()
@@ -41,8 +44,7 @@ for (const u of units) {
     else if (e.type === 'type') (Array.isArray(e.answer) ? e.answer : [e.answer]).forEach(add)
     else if (e.type === 'order') addWithWords(e.answer)
     else if (e.type === 'fill') {
-      const [a, b] = e.sentence.split('___')
-      for (const ans of Array.isArray(e.answer) ? e.answer : [e.answer]) add(`${a}${ans}${b}`.replace(/' /g, "'"))
+      for (const ans of Array.isArray(e.answer) ? e.answer : [e.answer]) add(fillText(e.sentence, ans))
     }
   }
 }
@@ -72,6 +74,21 @@ for (const s of songs) {
   s.vocab.forEach((w) => addWord(w.fr))
 }
 modernSongs.forEach((m) => m.words.forEach((w) => addWord(w.fr)))
+for (const set of wordSets)
+  for (const x of set.words) {
+    addWord(x.fr)
+    x.fr.split('/').forEach((p) => add(p.trim()))
+    addWithWords(x.ex)
+  }
+for (const v of sverbs) {
+  add(v.inf)
+  add(v.pp)
+  v.present.forEach(add)
+  v.comps.forEach((c) => (addWithWords(c.fr), add(c.neg)))
+  if (v.aux === 'etre') ['e', 's', 'es'].forEach((x) => add(v.pp + x))
+}
+subjects.forEach((x) => add(x.fr))
+Object.keys(functionWords).filter((x) => x.length > 1 && !['qu', 'parce'].includes(x)).forEach(add)
 for (const v of verbs) for (let i = 0; i < 6; i++) add(fullForm(v, i))
 ;[
   "Petit à petit, l'oiseau fait son nid.", "Vouloir, c'est pouvoir.", "C'est en forgeant qu'on devient forgeron.", "Qui ne tente rien n'a rien.",

@@ -10,7 +10,7 @@ export default function MapPage() {
     <div className="page">
       <header className="page-head">
         <p className="eyebrow">Parcours</p>
-        <h1>Карта A1–B2</h1>
+        <h1>Карта от A1 до B2</h1>
         <p className="lead">Уровни по шкале CEFR (DELF). Можно идти не по порядку, но лучше не пропускать.</p>
       </header>
       {levels.map((lv) => {

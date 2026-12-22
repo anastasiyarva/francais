@@ -1,3 +1,4 @@
+import { AddBtn, FrText, Tr } from '../components/Fr'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { readings } from '../data/readings'
@@ -109,16 +110,8 @@ export function ReadingPage() {
             </div>
             {r.paragraphs.map((p, i) => (
               <div key={i} className={`para ${playing === i ? 'playing' : ''}`}>
-                <p className="fr text">
-                  {p.fr.split(/(\s+)/).map((w, j) =>
-                    /\s+/.test(w) ? (
-                      w
-                    ) : (
-                      <span key={j} className="w" onClick={() => speak(w.replace(/[«»,.!?:;]/g, ''), { rate: 0.85 })}>
-                        {w}
-                      </span>
-                    ),
-                  )}
+                <p className="text">
+                  <FrText text={p.fr} ru={p.ru} />
                 </p>
                 <div className="row gap-s">
                   <SpeakBtn text={p.fr} small />
@@ -147,8 +140,11 @@ export function ReadingPage() {
             <div className="vocab">
               {r.glossary.map((w) => (
                 <div key={w.fr} className="vcard" onClick={() => speak(w.fr)}>
-                  <p className="fr">{w.fr}</p>
-                  <p className="ipa">{w.ipa}</p>
+                  <div className="row between top">
+                    <p className="fr">{w.fr}</p>
+                    <AddBtn word={w.fr} ru={w.ru} source={r.id} />
+                  </div>
+                  <Tr text={w.fr} syll />
                   <p className="ru">{w.ru}</p>
                   <NativeLinks word={w.fr} />
                 </div>

@@ -1,10 +1,12 @@
+import { AddBtn, FrText, Tr } from '../components/Fr'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { unitById, units } from '../data/curriculum'
 import { useStore } from '../lib/store'
 import { unitExercises } from '../lib/gen'
+import { toast as alertToast } from '../lib/fx'
 import { speak, prefetch } from '../lib/speech'
-import { NativeLinks, SpeakBtn, SpeechCheck } from '../components/Audio'
+import { MicIcon, NativeLinks, SpeakBtn, SpeechCheck } from '../components/Audio'
 import { Runner } from '../components/Exercises'
 import { Md } from '../components/Md'
 import { ShapeN } from '../components/Shapes'
@@ -101,11 +103,13 @@ export default function UnitPage() {
                   <div className="who">{l.who}</div>
                   <div className="bubble">
                     <div className="row gap-s top">
-                      <p className="fr">{l.fr}</p>
+                      <p className="grow">
+                        <FrText text={l.fr} ru={l.ru} />
+                      </p>
                       <SpeakBtn text={l.fr} small />
                       <SpeakBtn text={l.fr} small slow />
                       <button className="speak sm" title="Повторить вслух" onClick={() => setShadow(shadow === i ? null : i)}>
-                        🎙
+                        <MicIcon />
                       </button>
                     </div>
                     {showRu && <p className="ru">{l.ru}</p>}
@@ -144,16 +148,19 @@ export default function UnitPage() {
                 + В интервальный повтор
               </button>
             </div>
-            <p className="tip">Метод Fluent Forever: сначала послушай слово и посмотри на транскрипцию, потом скажи вслух. Существительные учи вместе с артиклем.</p>
+            <p className="tip">Метод Fluent Forever: сначала послушай слово и посмотри, как оно звучит русскими буквами, потом скажи вслух. Существительные учи вместе с артиклем.</p>
             <div className="vocab">
               {u.vocab.map((w) => (
                 <div key={w.fr} className="vcard" onClick={() => speak(w.fr)}>
                   <div className="row between top">
                     <div>
                       <p className="fr">{w.fr}</p>
-                      <p className="ipa">{w.ipa}</p>
+                      <Tr text={w.fr} syll />
                     </div>
-                    <SpeakBtn text={w.fr} small />
+                    <span className="row gap-s">
+                      <SpeakBtn text={w.fr} small />
+                      <AddBtn word={w.fr} ru={w.ru} ex={w.ex} exRu={w.exRu} source={u.id} />
+                    </span>
                   </div>
                   <p className="ru">{w.ru}</p>
                   <NativeLinks word={w.fr} />
@@ -216,8 +223,10 @@ export default function UnitPage() {
                   {g.examples.map((e) => (
                     <div key={e.fr} className="example">
                       <SpeakBtn text={e.fr} small />
-                      <span className="fr">{e.fr}</span>
-                      <span className="muted">{e.ru}</span>
+                      <span className="grow">
+                        <FrText text={e.fr} ru={e.ru} />
+                        <span className="muted small">{e.ru}</span>
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -275,11 +284,4 @@ export default function UnitPage() {
   )
 }
 
-export function alertToast(msg: string) {
-  const el = document.createElement('div')
-  el.className = 'toast'
-  el.textContent = msg
-  document.body.appendChild(el)
-  setTimeout(() => el.classList.add('out'), 1800)
-  setTimeout(() => el.remove(), 2300)
-}
+export { toast as alertToast } from '../lib/fx'

@@ -1,3 +1,4 @@
+import { Tr } from '../components/Fr'
 import { useMemo, useState } from 'react'
 import { verbs, pronouns, pronounsRu, fullForm, type Verb } from '../data/verbs'
 import { useStore } from '../lib/store'
@@ -137,7 +138,9 @@ export default function Verbs() {
             {open.present.map((_f, i) => (
               <div key={i} className="conj-row" onClick={() => speak(fullForm(open, i))}>
                 <span className="muted small">{pronounsRu[i]}</span>
-                <span className="fr">{fullForm(open, i)}</span>
+                <span className="grow">
+                  <span className="fr">{fullForm(open, i)}</span> <Tr text={fullForm(open, i)} />
+                </span>
                 <SpeakBtn text={fullForm(open, i)} small />
               </div>
             ))}

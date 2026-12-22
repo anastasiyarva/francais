@@ -1,3 +1,4 @@
+import { AddBtn, FrText, Tr } from '../components/Fr'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { modernSongs, songLinks, songs } from '../data/songs'
@@ -163,16 +164,8 @@ export function SongPage() {
                   <div className="row gap-s top">
                     <span className="ln">{i + 1}</span>
                     <div className="grow">
-                      <p className="fr lyric-fr">
-                        {l.fr.split(/(\s+)/).map((w, j) =>
-                          /\s+/.test(w) ? (
-                            w
-                          ) : (
-                            <span key={j} className="w" onClick={() => speak(w.replace(/[«»,.!?:;]/g, ''), { rate: 0.85 })}>
-                              {w}
-                            </span>
-                          ),
-                        )}
+                      <p className="lyric-fr">
+                        <FrText text={l.fr} ru={l.ru} />
                       </p>
                       {showRu && <p className="ru small">{l.ru}</p>}
                     </div>
@@ -200,8 +193,11 @@ export function SongPage() {
             <div className="vocab">
               {s.vocab.map((w) => (
                 <div key={w.fr} className="vcard" onClick={() => speak(w.fr)}>
-                  <p className="fr">{w.fr}</p>
-                  <p className="ipa">{w.ipa}</p>
+                  <div className="row between top">
+                    <p className="fr">{w.fr}</p>
+                    <AddBtn word={w.fr} ru={w.ru} source={s.id} />
+                  </div>
+                  <Tr text={w.fr} syll />
                   <p className="ru">{w.ru}</p>
                   <NativeLinks word={w.fr} />
                 </div>

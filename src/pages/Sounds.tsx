@@ -1,3 +1,4 @@
+import { Tr } from '../components/Fr'
 import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { phonemeGroups, phonemes } from '../data/phonetics'
@@ -95,6 +96,7 @@ export function SoundPage() {
                   <div className="row between top">
                     <div>
                       <p className="fr">{w.fr}</p>
+                      <Tr text={w.fr} syll />
                       <p className="ipa">{w.ipa}</p>
                     </div>
                     <SpeakBtn text={w.fr} small />
@@ -128,12 +130,13 @@ export function SoundPage() {
 
           {p.sentence && (
             <div className="card">
-              <h2>Скороговорка</h2>
+              <h2>Фраза на этот звук</h2>
               <div className="row gap">
                 <p className="fr big">{p.sentence.fr}</p>
                 <SpeakBtn text={p.sentence.fr} />
                 <SpeakBtn text={p.sentence.fr} slow />
               </div>
+              <p><Tr text={p.sentence.fr} /></p>
               <p className="muted">{p.sentence.ru}</p>
               <SpeechCheck text={p.sentence.fr} />
             </div>

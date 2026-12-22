@@ -41,7 +41,7 @@ export function sfx(kind: 'good' | 'bad' | 'done' | 'tap' | 'combo') {
   }
 }
 
-const COLORS = ['#f05227', '#2172b9', '#ffc23d', '#22a06b', '#a98ff0', '#f5841f']
+const COLORS = ['#f58bb0', '#8ccf7e', '#c9f24b', '#ffc9a8', '#a9c8f5', '#cdbcf6']
 
 export function confetti(x = window.innerWidth / 2, y = window.innerHeight / 2, n = 40) {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -74,4 +74,18 @@ export function floatText(text: string, el: Element | null) {
   f.style.top = `${r.top}px`
   document.body.appendChild(f)
   setTimeout(() => f.remove(), 1100)
+}
+
+export function toast(msg: string) {
+  document.querySelectorAll('.toast').forEach((x) => x.remove())
+  const el = document.createElement('div')
+  el.className = 'toast'
+  el.setAttribute('role', 'status')
+  el.textContent = msg
+  // поверх открытого окна тост виден, только если лежит внутри него или во всплывающем слое
+  el.setAttribute('popover', 'manual')
+  document.body.appendChild(el)
+  el.showPopover?.()
+  setTimeout(() => el.classList.add('out'), 1900)
+  setTimeout(() => el.remove(), 2400)
 }

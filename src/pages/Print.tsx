@@ -3,6 +3,7 @@ import { useStore } from '../lib/store'
 import { units } from '../data/curriculum'
 import type { Word } from '../data/types'
 import { Arch } from '../components/Shapes'
+import { Tr } from '../components/Fr'
 
 type Src = 'unit' | 'due' | 'all'
 
@@ -88,7 +89,7 @@ export default function Print() {
           <div key={w.fr} className="sheet-row">
             <div className="sheet-word">
               <span className="fr">{w.fr}</span>
-              {showIpa && w.ipa && <span className="ipa">{w.ipa}</span>}
+              {showIpa && <Tr text={w.fr} syll force />}
               {showRu && <span className="ru">{w.ru}</span>}
             </div>
             <div className="sheet-lines">

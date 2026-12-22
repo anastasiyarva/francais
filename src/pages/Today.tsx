@@ -5,10 +5,11 @@ import { readRules } from '../data/reading-rules'
 import { readings } from '../data/readings'
 import { songs } from '../data/songs'
 import { today } from '../lib/text'
-import { Sun, Flower, Gear, Poly, Star, Arch } from '../components/Shapes'
+import { phraseSteps } from '../lib/sentences'
+import { allSetWords } from '../data/sets'
+import { AddBtn, FrText, Tr } from '../components/Fr'
 import { SpeakBtn } from '../components/Audio'
 import { Mascot } from '../components/Mascot'
-import { useRef } from 'react'
 
 const phrases = [
   { fr: 'Petit à petit, l\'oiseau fait son nid.', ru: 'Потихоньку птичка вьет гнездо.' },
@@ -21,7 +22,7 @@ const phrases = [
   { fr: 'L\'appétit vient en mangeant.', ru: 'Аппетит приходит во время еды.' },
 ]
 
-type PlanItem = { key: string; to: string; time: number; title: string; sub: string; why: string; Shape: typeof Sun; color: string }
+type PlanItem = { key: string; to: string; time: number; title: string; sub: string; why: string }
 
 export default function Today() {
   const s = useStore()
@@ -32,23 +33,26 @@ export default function Today() {
   const st = streak(s.days)
   const nextUnit = units.find((u) => !(s.units[u.id]?.score > 0)) ?? units[units.length - 1]
   const nextRule = readRules.find((r) => !s.progress[r.id])
+  const nextPhrase = phraseSteps.find((x) => !s.progress[x.id]) ?? phraseSteps[8]
   const nextRead = readings.find((r) => !s.readings[r.id]) ?? readings[0]
   const nextSong = songs.find((x) => !s.progress[x.id]) ?? songs[0]
   const due = dueCards(s.cards, s.settings.newCardsPerDay, newLearnedToday(s.cards)).length
   const phrase = phrases[new Date().getDate() % phrases.length]
   const hour = new Date().getHours()
-  const artRef = useRef<HTMLDivElement>(null)
+  const dayN = Math.floor(Date.now() / 86400000)
+  const word = allSetWords[(dayN * 7) % allSetWords.length]
   const hello = hour < 5 ? 'Bonne nuit' : hour < 18 ? 'Bonjour' : 'Bonsoir'
 
   // Порядок дня: сначала самое трудное на свежую голову (чтение и урок), потом закрепление и удовольствие
   const plan: PlanItem[] = [
-    nextRule && { key: 'read-rule', to: `/lire/${nextRule.id}`, time: 20, title: 'Чтение по буквам', sub: `Шаг ${nextRule.n}: ${nextRule.title}`, why: 'Учимся читать любое слово', Shape: Star, color: 'var(--lilac)' },
-    { key: 'lesson', to: `/lecon/${nextUnit.id}`, time: 40, title: `Урок ${nextUnit.n}`, sub: `${nextUnit.title} · ${nextUnit.titleRu}${s.units[nextUnit.id]?.step ? ` · продолжить: ${['диалог', 'слова', 'грамматика', 'упражнения'][Math.min(3, s.units[nextUnit.id]!.step!)]}` : ''}`, why: 'Урок засчитывается, когда пройдены упражнения', Shape: Sun, color: 'var(--yellow)' },
-    { key: 'verbs', to: '/verbes', time: 15, title: 'Спряжения', sub: 'Окончания глаголов', why: 'Вспоминание, а не перечитывание', Shape: Poly, color: 'var(--green)' },
-    { key: 'review', to: '/mots/revision', time: 20, title: 'Повтор слов', sub: due ? `${due} карточек ждут` : 'Все повторено', why: 'Интервалы FSRS', Shape: Gear, color: 'var(--blue)' },
-    { key: 'song', to: `/chansons/${nextSong.id}`, time: 15, title: 'Песня', sub: nextSong.title, why: 'Мелодия держит слова', Shape: Flower, color: 'var(--red)' },
-    { key: 'text', to: `/lecture/${nextRead.id}`, time: 15, title: 'Текст', sub: nextRead.title, why: 'Понимание на слух и чтение', Shape: Arch, color: 'var(--orange)' },
-    { key: 'practice', to: '/pratique', time: 15, title: 'Диктант и речь', sub: 'Слушать, писать, говорить', why: 'Активная речь', Shape: Poly, color: 'var(--blue)' },
+    nextRule && { key: 'read-rule', to: `/lire/${nextRule.id}`, time: 20, title: 'Чтение по буквам', sub: `Правило ${nextRule.n}: ${nextRule.title}`, why: 'Учимся читать любое слово' },
+    { key: 'lesson', to: `/lecon/${nextUnit.id}`, time: 40, title: `Урок ${nextUnit.n}`, sub: `${nextUnit.title} · ${nextUnit.titleRu}${s.units[nextUnit.id]?.step ? ` · продолжить: ${['диалог', 'слова', 'грамматика', 'упражнения'][Math.min(3, s.units[nextUnit.id]!.step!)]}` : ''}`, why: 'Урок засчитывается, когда пройдены упражнения' },
+    { key: 'phrases', to: `/phrases/${nextPhrase.id}`, time: 15, title: 'Строю предложения', sub: `Правило ${nextPhrase.n}: ${nextPhrase.title}`, why: 'Здесь правила превращаются в твою речь' },
+    { key: 'verbs', to: '/verbes', time: 15, title: 'Спряжения', sub: 'Окончания глаголов', why: 'Вспоминание, а не перечитывание' },
+    { key: 'review', to: '/mots/revision', time: 20, title: 'Карточки', sub: due ? `Ждут повторения: ${due}` : 'Все повторено', why: 'Слово возвращается, когда ты начинаешь его забывать' },
+    { key: 'song', to: `/chansons/${nextSong.id}`, time: 15, title: 'Песня', sub: nextSong.title, why: 'Мелодия держит слова' },
+    { key: 'text', to: `/lecture/${nextRead.id}`, time: 15, title: 'Текст', sub: nextRead.title, why: 'Понимание на слух и чтение' },
+    { key: 'practice', to: '/pratique', time: 15, title: 'Диктант и речь', sub: 'Слушать, писать, говорить', why: 'Активная речь' },
   ].filter(Boolean) as PlanItem[]
 
   const isDone = (p: PlanItem) => doneKeys.includes(p.key) || (p.key === 'review' && due === 0 && d.reviews > 0)
@@ -59,114 +63,106 @@ export default function Today() {
   return (
     <div className="page">
       <section className="hero">
-        <div className="hero-text">
-          <p className="eyebrow">{new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+        <div>
           <h1>
-            {hello}, <em>{s.settings.name}</em> !
+            {hello}, {s.settings.name} !
+            <span>{current ? (doneCount ? `Готово ${doneCount} из ${plan.length}, идем дальше` : 'С чего начнем сегодня') : 'План на сегодня выполнен'}</span>
           </h1>
-          <div className="hero-mascot">
-            <Mascot mood={doneCount === plan.length ? 'wow' : doneCount ? 'happy' : 'think'} size={60} />
-            <div className="bubble-say">
-              {doneCount === 0 ? 'Начнем? Сегодня ' + plan.length + ' шагов, первый самый важный.' : doneCount === plan.length ? 'Tout est fait ! Ты сегодня молодец.' : `Уже ${doneCount} из ${plan.length}. Continue comme ça !`}
-            </div>
-          </div>
-          <div className="day-strip">
-            <span>
-              🔥 <b>{st}</b> {st === 1 ? 'день' : 'дн.'} подряд
-            </span>
-            <span>
-              <b>{Math.round(d.minutes)}</b> / {goal} мин
-            </span>
-            <span>
-              <b>{d.xp}</b> XP
-            </span>
-          </div>
         </div>
-        <div
-          className="hero-art"
-          ref={artRef}
-          onMouseMove={(e) => {
-            const r = e.currentTarget.getBoundingClientRect()
-            const x = (e.clientX - r.left) / r.width - 0.5
-            const y = (e.clientY - r.top) / r.height - 0.5
-            e.currentTarget.querySelectorAll<SVGElement>('.shape').forEach((el, i) => (el.style.translate = `${x * (14 + i * 10)}px ${y * (14 + i * 10)}px`))
-          }}
-        >
-          <Sun size={120} spin className="h1s" />
-          <Flower size={90} className="h2s" spin />
-          <Poly size={70} className="h3s" />
+        <dl className="nums">
+          <div>
+            <dt>минут из {goal}</dt>
+            <dd>{Math.round(d.minutes)}</dd>
+          </div>
+          <div>
+            <dt>{st === 1 ? 'день подряд' : 'дней подряд'}</dt>
+            <dd>{st}</dd>
+          </div>
+          <div>
+            <dt>очков сегодня</dt>
+            <dd>{d.xp}</dd>
+          </div>
+        </dl>
+        <div className="meter" role="img" aria-label={`${Math.round(d.minutes)} минут из ${goal}`}>
+          <i style={{ width: `${pct * 100}%` }} />
         </div>
       </section>
 
       {current ? (
-        <Link to={current.to} className="continue" style={{ ['--c' as string]: current.color }}>
-          <div className="continue-shape">
-            <current.Shape size={92} color={current.color} spin />
-          </div>
+        <Link to={current.to} className="continue g-green">
           <div className="continue-body">
-            <p className="eyebrow">
-              Шаг {plan.indexOf(current) + 1} из {plan.length} · {current.time} мин
+            <p className="small">
+              Шаг {plan.indexOf(current) + 1} из {plan.length}, около {current.time} минут
             </p>
             <h2>{current.title}</h2>
             <p className="continue-sub">{current.sub}</p>
-            <p className="small muted">{current.why}</p>
+            <p className="small">{current.why}</p>
           </div>
-          <span className="btn primary big continue-btn">{doneCount ? 'Продолжить' : 'Начать'} ›</span>
+          <span className="btn primary big continue-btn">{doneCount ? 'Продолжить' : 'Начать'}</span>
         </Link>
       ) : (
-        <div className="continue done-all">
-          <Sun size={90} spin />
+        <div className="continue g-green">
+          <Mascot mood="wow" size={92} />
           <div>
-            <h2>Magnifique ! План на сегодня выполнен</h2>
-            <p className="muted">Можно повторить слова, спеть песню или просто отдохнуть. Отдых тоже часть запоминания.</p>
+            <h2>Magnifique !</h2>
+            <p>Можно полистать карточки, спеть песню или просто отдохнуть. Отдых тоже часть запоминания.</p>
           </div>
         </div>
       )}
 
-      <section className="day-plan">
-        <div className="row between">
-          <h3>План дня · {totalMin} мин</h3>
-          <span className="muted small">
-            {doneCount} из {plan.length}
-          </span>
-        </div>
-        <div className="progress">
-          <div style={{ width: `${(doneCount / plan.length) * 100}%` }} />
-        </div>
-        <ol className="plan-list">
-          {plan.map((p, i) => {
-            const done = isDone(p)
-            return (
-              <li key={p.key}>
-                <Link to={p.to} className={`plan-row ${done ? 'done' : ''} ${p === current ? 'current' : ''}`}>
-                  <span className="pr-n">{done ? '✓' : i + 1}</span>
-                  <span className="pr-body">
-                    <b>{p.title}</b>
-                    <span className="muted small">{done ? 'Сделано сегодня. Можно еще раз' : p.sub}</span>
-                  </span>
-                  <span className="pr-time">{p.time} мин</span>
-                </Link>
-              </li>
-            )
-          })}
-        </ol>
-        <div className="ring-mini">
-          <svg viewBox="0 0 120 120" className="ring">
-            <circle cx="60" cy="60" r="50" className="ring-bg" />
-            <circle cx="60" cy="60" r="50" className="ring-fg" style={{ strokeDasharray: `${pct * 314} 314` }} />
-          </svg>
-          <span className="small muted">Время считается само, пока ты занимаешься. Пропись: <Link to="/imprimer">распечатать лист</Link>.</span>
-        </div>
-      </section>
+      <div className="today-grid">
+        <section className="day-plan card">
+          <div className="row between">
+            <h2>План дня</h2>
+            <span className="muted small">{totalMin} минут</span>
+          </div>
+          <ol className="plan-list">
+            {plan.map((p, i) => {
+              const done = isDone(p)
+              return (
+                <li key={p.key}>
+                  <Link to={p.to} className={`plan-row ${done ? 'done' : ''} ${p === current ? 'current' : ''}`}>
+                    <span className="pr-n" aria-label={done ? 'сделано' : undefined}>{done ? '✓' : i + 1}</span>
+                    <span className="pr-body">
+                      <b>{p.title}</b>
+                      <span className="muted small">{done ? 'Сделано сегодня, можно еще раз' : p.sub}</span>
+                    </span>
+                    <span className="pr-time">{p.time} мин</span>
+                  </Link>
+                </li>
+              )
+            })}
+          </ol>
+        </section>
 
-      <section className="phrase">
-        <p className="eyebrow">Фраза дня</p>
-        <div className="row gap">
-          <p className="fr big">{phrase.fr}</p>
-          <SpeakBtn text={phrase.fr} />
+        <div className="today-side">
+          <section className="card g-pink wotd">
+            <p className="small">Слово дня</p>
+            <span className="fc-em" aria-hidden>{word.emoji}</span>
+            <h2 className="fr" lang="fr">{word.fr}</h2>
+            <Tr text={word.fr} syll />
+            <p>{word.ru}</p>
+            <p className="small">
+              <FrText text={word.ex} ru={word.exRu} />
+            </p>
+            <p className="small ru">{word.exRu}</p>
+            {word.note && <p className="small">{word.note}</p>}
+            <div className="row gap-s wrap">
+              <SpeakBtn text={word.fr} small />
+              <SpeakBtn text={word.fr} small slow />
+              <AddBtn word={word.fr} ru={word.ru} ex={word.ex} exRu={word.exRu} emoji={word.emoji} source="me" label />
+            </div>
+          </section>
+          <section className="card phrase">
+            <p className="small muted">Фраза дня</p>
+            <p className="big">
+              <FrText text={phrase.fr} ru={phrase.ru} />
+            </p>
+            <p className="muted small">{phrase.ru}</p>
+            <SpeakBtn text={phrase.fr} small />
+          </section>
         </div>
-        <p className="muted">{phrase.ru}</p>
-      </section>
+      </div>
     </div>
   )
 }

@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom'
 import { navGroups } from '../components/Layout'
-import { SpeedSwitch, ThemeToggle } from '../components/Layout'
 
 export default function More() {
   return (
@@ -21,13 +20,6 @@ export default function More() {
           </div>
         </section>
       ))}
-      <section className="more-group">
-        <p className="eyebrow">Настройки</p>
-        <div className="card row between wrap gap">
-          <ThemeToggle />
-          <SpeedSwitch />
-        </div>
-      </section>
     </div>
   )
 }

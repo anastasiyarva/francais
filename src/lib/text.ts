@@ -71,6 +71,10 @@ export function ttsText(s: string) {
     .trim()
 }
 
+// Готовая фраза из задания с пропуском: без подсказок в скобках, со слитным апострофом
+export const fillText = (sentence: string, w: string) =>
+  sentence.replace(/\s*\([^)]*\)/g, '').replace('___', w).replace(/' /g, "'").replace(/\s+/g, ' ').trim()
+
 // Короткая форма слова для упражнений: первая часть до слэша
 export const head = (s: string) => s.split('/')[0].replace(/\(([^)]*)\)/g, '').trim()
 

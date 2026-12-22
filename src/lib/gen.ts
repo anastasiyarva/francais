@@ -1,6 +1,7 @@
 import type { ReadRule } from '../data/reading-rules'
 import type { Song } from '../data/songs'
 import { pronouns, pronounsRu, fullForm, type Verb } from '../data/verbs'
+import { build, phraseSteps, randomSpec, type PhraseStep, type Spec } from './sentences'
 import type { Exercise, Phoneme, Unit } from '../data/types'
 import { units } from '../data/curriculum'
 import { readings } from '../data/readings'
@@ -25,9 +26,13 @@ export function unitExercises(u: Unit): Exercise[] {
   const grammar = shuffle(u.exercises)
   const lines = u.dialogue.lines.filter((l) => short(l.fr, 9))
   const order = sample(lines, 2).map<Exercise>((l) => ({ type: 'order', prompt: l.ru, answer: l.fr }))
+  // Правило урока в деле: сборка, поиск ошибки, своя фраза
+  const ps = phraseSteps[(UNIT_STEP[u.n] ?? 9) - 1]
+  const [p1, p2, p3, p4] = specs(ps, 4)
+  const phr: Exercise[] = [{ type: 'build', spec: p1 }, { type: 'spot', spec: p2 }, transformOf(ps, p3), { type: 'say', spec: p4 }]
   const dict = sample(lines, 2).map<Exercise>((l) => ({ type: 'dictation', audio: l.fr, ru: l.ru }))
   const speakEx = sample(lines, 2).map<Exercise>((l) => ({ type: 'speak', text: l.fr, ru: l.ru }))
-  return [...out, ...grammar.slice(0, 6), ...order, ...grammar.slice(6), ...dict, ...speakEx]
+  return [...out, ...grammar.slice(0, 6), ...phr, ...order.slice(0, 1), ...grammar.slice(6), ...dict, ...speakEx]
 }
 
 export function phonemeExercises(p: Phoneme): Exercise[] {
@@ -142,4 +147,59 @@ export function verbExercises(vs: Verb[], n = 18): Exercise[] {
     }
   }
   return shuffle(out)
+}
+
+// ---------- Фразы: правило -> сборка -> найди ошибку -> преобразуй -> скажи сама ----------
+// какой шаг курса «Фразы» закрепляет грамматику урока
+const UNIT_STEP: Record<number, number> = { 1: 2, 2: 2, 3: 2, 4: 1, 5: 3, 6: 2, 7: 4, 8: 1, 9: 4, 10: 7, 11: 8, 12: 6 }
+
+/** n разных фраз: глаголы идут по кругу, чтобы не повторялись */
+export function specs(st: PhraseStep, n: number): Spec[] {
+  const out: Spec[] = []
+  const seen = new Set<string>()
+  let vs = shuffle(st.verbs)
+  for (let i = 0, guard = 0; out.length < n && guard < 200; guard++) {
+    if (i >= vs.length) {
+      vs = shuffle(st.verbs)
+      i = 0
+    }
+    const sp = randomSpec(st, vs[i++])
+    const k = build(sp).fr
+    if (seen.has(k)) continue
+    seen.add(k)
+    out.push(sp)
+  }
+  return out
+}
+
+const WHO: Record<string, string> = { je: 'про себя (je)', tu: 'про подругу на «ты» (tu)', il: 'про него (il)', elle: 'про нее (elle)', nous: 'про нас (nous)', vous: 'на «вы» (vous)', ils: 'про них (ils)', elles: 'про подруг (elles)' }
+
+function transformOf(st: PhraseStep, sp: Spec): Exercise {
+  const base: Spec = { ...sp, t: 'present', neg: false, q: false }
+  if (sp.t === 'pc') return { type: 'transform', from: base, spec: sp, task: `Скажи это в прошлом${sp.neg ? ', с отрицанием' : ''}` }
+  if (sp.t === 'fp') return { type: 'transform', from: base, spec: sp, task: `Сделай из этого план на будущее${sp.neg ? ', с отрицанием' : ''}` }
+  if (sp.neg) return { type: 'transform', from: base, spec: sp, task: 'Сделай отрицание' }
+  if (sp.q) return { type: 'transform', from: base, spec: sp, task: 'Сделай вопрос' }
+  const others = ['je', 'tu', 'il', 'elle', 'nous', 'vous', 'ils'].filter((x) => x !== sp.s && (st.subj ? st.subj.includes(x) : true))
+  const from = { ...base, s: sample(others, 1)[0] }
+  return { type: 'transform', from, spec: sp, task: `Скажи то же самое ${WHO[sp.s]}` }
+}
+
+export function phraseExercises(st: PhraseStep): Exercise[] {
+  const s = specs(st, 12)
+  const oral = build(s[11])
+  return [
+    { type: 'build', spec: s[0] },
+    { type: 'build', spec: s[1] },
+    { type: 'spot', spec: s[2] },
+    { type: 'build', spec: s[3] },
+    transformOf(st, s[4]),
+    { type: 'spot', spec: s[5] },
+    transformOf(st, s[6]),
+    { type: 'say', spec: s[7] },
+    { type: 'say', spec: s[8] },
+    transformOf(st, s[9]),
+    { type: 'say', spec: s[10] },
+    { type: 'speak', text: oral.fr, ru: oral.ru, readFirst: true },
+  ]
 }

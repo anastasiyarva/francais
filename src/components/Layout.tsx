@@ -1,7 +1,9 @@
-import { useEffect, useRef } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, Outlet, useLocation } from 'react-router-dom'
+import { useUI } from '../lib/ui'
+import { WordDialog } from './WordDialog'
+import { Petal } from './Shapes'
 import { useStore, streak } from '../lib/store'
-import { useEffect as useEff2, useState } from 'react'
 import { setSpeechSettings, SPEEDS, type Speed, neural, onNeural } from '../lib/speech'
 import { today } from '../lib/text'
 import { setSfx } from '../lib/fx'
@@ -11,6 +13,8 @@ const I = {
   map: 'M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Zm0 0v14m6-12v14',
   abc: 'M4 18 8 6l4 12M5.5 14h5M14 6h4a2.5 2.5 0 0 1 0 5h-4V6Zm0 5h4.5a2.5 2.5 0 0 1 0 5H14v-5',
   verb: 'M4 6h16M4 12h10M4 18h6M17 14l3 3-3 3',
+  brick: 'M4 5h7v5H4zM14 5h6v5h-6zM4 14h5v5H4zM12 14h8v5h-8z',
+  plus: 'M12 5v14M5 12h14',
   sound: 'M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2',
   cards: 'M4 5h11a3 3 0 0 1 3 3v12H7a3 3 0 0 1-3-3V5Zm0 12a3 3 0 0 1 3-3h11',
   song: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3 3 3 0 0 1 3 3Zm11-2a3 3 0 1 1-3-3 3 3 0 0 1 3 3Z',
@@ -27,35 +31,39 @@ export const navGroups = [
     items: [
       { to: '/carte', label: 'Уроки', sub: 'Диалоги, грамматика, упражнения', icon: I.map },
       { to: '/lire', label: 'Чтение по буквам', sub: 'Как читаются буквосочетания', icon: I.abc },
+      { to: '/phrases', label: 'Строю предложения', sub: 'Правила, конструктор, свои фразы', icon: I.brick },
       { to: '/verbes', label: 'Спряжения', sub: 'Тренажер окончаний глаголов', icon: I.verb },
-      { to: '/sons', label: 'Звуки', sub: 'Фонетика, минимальные пары', icon: I.sound },
+      { to: '/sons', label: 'Звуки', sub: 'Фонетика, похожие слова на слух', icon: I.sound },
     ],
   },
   {
     title: 'Практика',
     items: [
-      { to: '/mots', label: 'Слова', sub: 'Интервальное повторение', icon: I.cards },
+      { to: '/mots', label: 'Карточки', sub: 'Свои слова, колоды, интересные наборы', icon: I.cards },
       { to: '/chansons', label: 'Песни', sub: 'Слушать, читать, петь', icon: I.song },
       { to: '/lecture', label: 'Тексты', sub: 'Чтение и аудирование', icon: I.book },
       { to: '/pratique', label: 'Диктант и речь', sub: 'Писать на слух и говорить', icon: I.mic },
       { to: '/imprimer', label: 'Пропись', sub: 'Распечатать для письма', icon: I.print },
     ],
   },
-  { title: 'Еще', items: [{ to: '/methode', label: 'Метод и настройки', sub: 'Голос, цель, прогресс', icon: I.cap }] },
+  { title: 'Настройки', items: [{ to: '/methode', label: 'Метод и настройки', sub: 'Голос, цель, прогресс', icon: I.cap }] },
 ]
 
-const tabs = [
+type Tab = { to: string; label: string; icon: string; also?: string[]; desk?: boolean }
+const tabs: Tab[] = [
   { to: '/', label: 'Сегодня', icon: I.home },
-  { to: '/carte', label: 'Уроки', icon: I.map },
-  { to: '/lire', label: 'Буквы', icon: I.abc },
-  { to: '/chansons', label: 'Песни', icon: I.song },
-  { to: '/mots', label: 'Слова', icon: I.cards },
-  { to: '/plus', label: 'Еще', icon: I.more },
+  { to: '/carte', label: 'Уроки', icon: I.map, also: ['/lecon'] },
+  { to: '/lire', label: 'Чтение', icon: I.abc, desk: true },
+  { to: '/phrases', label: 'Фразы', icon: I.brick },
+  { to: '/mots', label: 'Карточки', icon: I.cards },
+  { to: '/chansons', label: 'Песни', icon: I.song, desk: true },
+  { to: '/plus', label: 'Еще', icon: I.more, also: ['/verbes', '/sons', '/lecture', '/pratique', '/imprimer', '/methode'] },
 ]
+const isOn = (t: Tab, path: string) => (t.to === '/' ? path === '/' : [t.to, ...(t.also ?? [])].some((x) => path === x || path.startsWith(`${x}/`)))
 
 function Icon({ d }: { d: string }) {
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d={d} />
     </svg>
   )
@@ -81,6 +89,7 @@ function useStudyTimer() {
 export function Layout() {
   useStudyTimer()
   const loc = useLocation()
+  const setSettings = useStore((s) => s.setSettings)
   const settings = useStore((s) => s.settings)
   const days = useStore((s) => s.days)
   const xp = useStore((s) => s.xp)
@@ -101,97 +110,73 @@ export function Layout() {
     window.scrollTo(0, 0)
   }, [loc.pathname])
 
+  const showWord = useUI((u) => u.show)
   return (
     <div className="app">
-      <aside className="side">
-        <NavLink to="/" className="logo">
-          <span className="logo-mark">
-            <span>F</span>
-          </span>
-          <span>
-            <b>Français</b>
-            <small>pour Nastia</small>
-          </span>
-        </NavLink>
-        <nav>
-          <NavLink to="/" end className="nav-item">
-            <Icon d={I.home} />
-            <span>Сегодня</span>
-          </NavLink>
-          {navGroups.map((g) => (
-            <div key={g.title} className="nav-group">
-              <p className="nav-title">{g.title}</p>
-              {g.items.map((n) => (
-                <NavLink key={n.to} to={n.to} className="nav-item">
-                  <Icon d={n.icon} />
-                  <span>{n.label}</span>
-                </NavLink>
-              ))}
-            </div>
+      <a className="skip" href="#main" onClick={(e) => (e.preventDefault(), document.getElementById('main')?.focus())}>
+        К содержанию
+      </a>
+      <header className="bar">
+        <Link to="/" className="round logo" aria-label="Français, на главную">
+          <Petal size={26} />
+        </Link>
+        <nav className="pills" aria-label="Разделы">
+          {tabs.map((t) => (
+            <Link key={t.to} to={t.to} className={`${isOn(t, loc.pathname) ? 'on' : ''} ${t.desk ? 'desk' : ''}`} aria-current={isOn(t, loc.pathname) ? 'page' : undefined}>
+              <Icon d={t.icon} />
+              <span>{t.label}</span>
+            </Link>
           ))}
         </nav>
-        <div className="side-bottom">
-          <SpeedSwitch />
-          <div className="row between">
-            <ThemeToggle />
-            <button className="sfx-btn" title="Звуки ответов" onClick={() => useStore.getState().setSettings({ sfx: settings.sfx === false })}>
-              {settings.sfx === false ? '🔕' : '🔔'}
-            </button>
-          </div>
-          <div className="side-stats">
-            <span>
-              🔥 <b>{st}</b> дн.
-            </span>
-            <span>
-              <b>{xp}</b> XP <span className="muted">+{todayXp}</span>
-            </span>
-          </div>
-        </div>
-      </aside>
-      <div className="topbar">
-        <NavLink to="/" className="logo sm">
-          <span className="logo-mark">
-            <span>F</span>
+        <div className="bar-r">
+          <span className="streak" title={`Очков всего: ${xp}, сегодня: ${todayXp}`}>
+            <b>{st}</b> {st % 10 === 1 && st % 100 !== 11 ? 'день' : st % 10 > 1 && st % 10 < 5 && (st % 100 < 12 || st % 100 > 14) ? 'дня' : 'дней'} подряд
           </span>
-          <b>Français</b>
-        </NavLink>
-        <div className="row gap-s">
-          <SpeedSwitch compact />
-          <ThemeToggle compact />
+          <button type="button" className="round accent" aria-label="Добавить слово в карточки" title="Добавить слово в карточки" onClick={() => showWord()}>
+            <Icon d={I.plus} />
+          </button>
+          <button type="button" className="round" popoverTarget="sound-pop" aria-label="Звук, транскрипция и тема" title="Звук, транскрипция и тема">
+            <Icon d={I.sound} />
+          </button>
         </div>
+      </header>
+      <div id="sound-pop" popover="auto" className="pop">
+        <SpeedSwitch />
+        <button type="button" role="switch" aria-checked={settings.showTr !== false} className="switch" onClick={() => setSettings({ showTr: settings.showTr === false })}>
+          <span>Русская транскрипция</span>
+          <i />
+        </button>
+        <button type="button" role="switch" aria-checked={settings.sfx !== false} className="switch" onClick={() => setSettings({ sfx: settings.sfx === false })}>
+          <span>Звуки ответов</span>
+          <i />
+        </button>
+        <ThemeToggle />
+        <Link to="/methode" className="linkish small" onClick={() => document.getElementById('sound-pop')?.hidePopover()}>
+          Сравнить голоса и другие настройки
+        </Link>
       </div>
-      <main className="main">
+      <main className="main" id="main" tabIndex={-1}>
         <Outlet />
       </main>
-      <nav className="tabbar">
-        {tabs.map((n) => (
-          <NavLink key={n.to} to={n.to} end={n.to === '/'} className="tab">
-            <Icon d={n.icon} />
-            <span>{n.label}</span>
-          </NavLink>
-        ))}
-      </nav>
+      <WordDialog />
     </div>
   )
 }
 
-export function ThemeToggle({ compact }: { compact?: boolean }) {
+export function ThemeToggle() {
   const theme = useStore((s) => s.settings.theme)
   const setSettings = useStore((s) => s.setSettings)
   const sysDark = typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches
   const isDark = theme === 'dark' || (theme === 'auto' && sysDark)
   return (
-    <button className={`theme-toggle ${compact ? 'compact' : ''}`} onClick={() => setSettings({ theme: isDark ? 'light' : 'dark' })} aria-label={isDark ? 'Включить светлую тему' : 'Включить темную тему'} title={isDark ? 'Светлая тема' : 'Темная тема'}>
-      <span className={`tt-track ${isDark ? 'dark' : ''}`}>
-        <span className="tt-knob">{isDark ? '🌙' : '☀️'}</span>
-      </span>
-      {!compact && <span>{isDark ? 'Темная тема' : 'Светлая тема'}</span>}
+    <button type="button" role="switch" aria-checked={isDark} className="switch" onClick={() => setSettings({ theme: isDark ? 'light' : 'dark' })}>
+      <span>Темная тема</span>
+      <i />
     </button>
   )
 }
 
-const speedLabels: Record<Speed, string> = { slow: '🐢', normal: '1×', fast: '🐇' }
-const speedTitles: Record<Speed, string> = { slow: 'Медленно', normal: 'Обычно', fast: 'Быстро' }
+const speedLabels: Record<Speed, string> = { slow: 'Медленно', normal: 'Обычно', fast: 'Быстро' }
 
 export function SpeedSwitch({ compact }: { compact?: boolean }) {
   const rate = useStore((s) => s.settings.rate)
@@ -203,7 +188,7 @@ export function SpeedSwitch({ compact }: { compact?: boolean }) {
       {!compact && <span className="small muted">Озвучка</span>}
       <div className="seg" role="group" aria-label="Скорость озвучки">
         {(Object.keys(SPEEDS) as Speed[]).map((k) => (
-          <button key={k} className={cur === k ? 'on' : ''} title={speedTitles[k]} onClick={() => setSettings({ rate: SPEEDS[k] })}>
+          <button key={k} className={cur === k ? 'on' : ''} onClick={() => setSettings({ rate: SPEEDS[k] })}>
             {speedLabels[k]}
           </button>
         ))}
@@ -225,7 +210,7 @@ export function SpeedSwitch({ compact }: { compact?: boolean }) {
 
 export function useNeural() {
   const [, force] = useState(0)
-  useEff2(() => onNeural(() => force((x) => x + 1)), [])
+  useEffect(() => onNeural(() => force((x) => x + 1)), [])
   return neural
 }
 

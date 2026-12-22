@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Exercise } from '../data/types'
-import { check, normalize, shuffle, stripAccents, wordDiff, type Verdict } from '../lib/text'
+import { check, fillText, normalize, shuffle, stripAccents, wordDiff, type Verdict } from '../lib/text'
 import { speak, prefetch } from '../lib/speech'
 import { SpeakBtn, SpeechCheck } from './Audio'
 import { useStore } from '../lib/store'
 import { Mascot } from './Mascot'
+import { Tr } from './Fr'
+import { BuildEx, SayEx, SpotEx, TransformEx } from './Sentence'
 import { confetti, floatText, sfx } from '../lib/fx'
 
 type Res = { ok: boolean; note?: string; answer?: string }
+export type ExProps = Props
 type Props = { ex: Exercise; onDone: (r: Res) => void; locked: boolean }
 
 const ACCENTS = ['é', 'è', 'ê', 'à', 'â', 'ç', 'ù', 'û', 'î', 'ï', 'ô', 'œ', 'ë']
@@ -24,7 +27,7 @@ export function AccentBar({ onPick }: { onPick: (c: string) => void }) {
   )
 }
 
-function useInput() {
+export function useInput() {
   const ref = useRef<HTMLInputElement>(null)
   const [val, setVal] = useState('')
   const insert = (c: string) => {
@@ -95,7 +98,11 @@ function ChoiceEx({ ex, onDone, locked }: Props) {
         </h3>
       )}
       <Options options={e.options} answer={e.answer} locked={locked} picked={picked} onPick={pick} />
-      {locked && isListen && <p className="fr reveal">{e.audio}</p>}
+      {locked && isListen && (
+        <p className="reveal">
+          <span className="fr">{e.audio}</span> <Tr text={e.audio} syll />
+        </p>
+      )}
     </div>
   )
 }
@@ -116,7 +123,7 @@ function FillEx({ ex, onDone, locked }: Props) {
     const n = Number(k)
     if (opts && !locked && n >= 1 && n <= opts.length) pick(opts[n - 1])
   })
-  const full = (w: string) => `${a}${w}${b}`.replace(/' /g, "'")
+  const full = (w: string) => fillText(e.sentence, w)
   const pick = (o: string) => {
     setPicked(o)
     const ok = o === ans
@@ -379,6 +386,7 @@ function SpeakEx({ ex, onDone, locked }: Props) {
       <div className="say-card">
         {e.hide && e.ru && <p className="big">{e.ru}</p>}
         {shown ? <p className="fr sentence">{e.text}</p> : <p className="fr sentence muted">? ? ?</p>}
+        {shown && heard && <p><Tr text={e.text} syll /></p>}
         {!e.hide && e.ru && <p className="muted">{e.ru}</p>}
         <div className="row gap">
           {shown && !heard ? (
@@ -611,7 +619,7 @@ export function Highlight({ word, pattern }: { word: string; pattern: string }) 
   )
 }
 
-const map = { soundpick: SoundPickEx, readpick: ReadPickEx, choice: ChoiceEx, listen: ChoiceEx, fill: FillEx, type: TypeEx, order: OrderEx, dictation: DictationEx, speak: SpeakEx, match: MatchEx, minimal: MinimalEx }
+const map = { build: BuildEx, say: SayEx, transform: TransformEx, spot: SpotEx, soundpick: SoundPickEx, readpick: ReadPickEx, choice: ChoiceEx, listen: ChoiceEx, fill: FillEx, type: TypeEx, order: OrderEx, dictation: DictationEx, speak: SpeakEx, match: MatchEx, minimal: MinimalEx }
 
 const praise = ['Très bien !', 'Parfait !', 'Bravo !', 'Excellent !', 'Super !', 'Génial !', 'Exactement !']
 const comfort = ['Pas grave !', 'Presque !', 'On continue !', 'Courage !']
@@ -746,7 +754,7 @@ export function Runner({ items, onFinish, title }: { items: Exercise[]; onFinish
             <strong>{res.ok ? (combo >= 3 ? `${combo} подряд ! Incroyable !` : praise[idx % praise.length]) : comfort[idx % comfort.length]}</strong>
             {!res.ok && res.answer && (
               <p>
-                Правильно: <span className="fr">{res.answer}</span>
+                Правильно: <span className="fr">{res.answer}</span> {/[a-z]/i.test(res.answer) && !/[а-я]/i.test(res.answer) && <Tr text={res.answer} />}
               </p>
             )}
             {res.note && <p className="small">{res.note}</p>}

@@ -116,7 +116,6 @@ export const phonemes: Phoneme[] = [
     pairs: [
       { a: 'les', b: 'le', ipaA: '[le]', ipaB: '[lə]' },
       { a: 'des', b: 'de', ipaA: '[de]', ipaB: '[də]' },
-      { a: 'thé', b: 'tes', ipaA: '[te]', ipaB: '[te]' },
     ],
     sentence: { fr: 'J\'aime le café et le thé en été.', ru: 'Я люблю кофе и чай летом.' },
   },

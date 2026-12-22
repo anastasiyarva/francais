@@ -1,3 +1,4 @@
+import { Tr } from '../components/Fr'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { readRules } from '../data/reading-rules'
@@ -115,7 +116,7 @@ export function ReadRulePage() {
                 + Слова в повтор
               </button>
             </div>
-            <p className="muted small">Метод «сначала попробуй»: прочитай слово вслух, потом нажми, чтобы услышать правильно. Так запоминается в 2 раза лучше.</p>
+            <p className="muted small">Метод «сначала попробуй»: прочитай слово вслух, потом нажми, чтобы услышать правильно. Своя попытка запоминается лучше, чем готовый ответ.</p>
             <div className="read-words">
               {r.words.map(([fr, ru]) => (
                 <WordTile key={fr} fr={fr} ru={ru} pattern={r.pattern} />
@@ -143,6 +144,7 @@ export function ReadRulePage() {
               <SpeakBtn text={r.read.fr} />
               <SpeakBtn text={r.read.fr} slow />
             </div>
+            <p><Tr text={r.read.fr} syll /></p>
             <p className="muted">{r.read.ru}</p>
             <SpeechCheck text={r.read.fr} />
           </div>
@@ -213,7 +215,8 @@ function WordTile({ fr, ru, pattern, note }: { fr: string; ru: string; pattern: 
       <span className="fr wt-word">
         <Highlight word={fr} pattern={pattern} />
       </span>
-      <span className="wt-ru">{open ? ru : 'нажми, чтобы услышать'}</span>
+      {open && <Tr text={fr} syll />}
+      <span className="wt-ru">{open ? ru : 'прочитай и нажми'}</span>
       {note && open && <span className="wt-note">{note}</span>}
     </button>
     <NativeLinks word={fr} />

@@ -14,7 +14,16 @@ export interface StoredCard {
   ex?: string
   exRu?: string
   source: string
+  emoji?: string
+  note?: string // личная ассоциация
+  deck?: string // своя колода; если нет, колода определяется по источнику
   card: Card
+}
+
+export type NewWord = Word & { emoji?: string; note?: string }
+export interface Deck {
+  name: string
+  tone: string
 }
 
 interface DayLog {
@@ -37,6 +46,7 @@ interface Settings {
   googleVoice?: string
   studioVoice?: string
   sfx?: boolean
+  showTr?: boolean
 }
 
 interface S {
@@ -47,6 +57,7 @@ interface S {
   readings: Record<string, { score: number; date: string }>
   cards: Record<string, StoredCard>
   progress: Record<string, { score: number; date: string }>
+  decks: Record<string, Deck>
   settings: Settings
   markDone: (key: string) => void
   completeItem: (id: string, score: number, xp?: number) => void
@@ -56,7 +67,10 @@ interface S {
   setUnitStep: (id: string, step: number) => void
   completePhoneme: (id: string, score: number) => void
   completeReading: (id: string, score: number) => void
-  addWords: (words: Word[], source: string) => number
+  addWords: (words: NewWord[], source: string, deck?: string) => number
+  updateCard: (id: string, patch: Partial<Pick<StoredCard, 'ru' | 'emoji' | 'note' | 'deck' | 'ex' | 'exRu'>>) => void
+  addDeck: (name: string) => string
+  removeDeck: (id: string) => void
   review: (id: string, grade: Grade) => void
   removeCard: (id: string) => void
   setSettings: (s: Partial<Settings>) => void
@@ -76,6 +90,7 @@ const initial = {
   readings: {},
   cards: {},
   progress: {},
+  decks: {},
   settings: { voiceURI: '', rate: 0.9, goalMinutes: 120, newCardsPerDay: 25, name: 'Настя', theme: 'auto' as const, gender: 'male' as const, engine: 'system' as const },
 }
 
@@ -122,20 +137,34 @@ export const useStore = create<S>()(
         set((s) => ({ readings: { ...s.readings, [id]: { score: Math.max(score, prev?.score ?? 0), date: today() } } }))
         get().addXp(prev ? 10 : 50)
       },
-      addWords: (words, source) => {
+      addWords: (words, source, deck) => {
         let added = 0
         set((s) => {
           const cards = { ...s.cards }
           for (const w of words) {
             const id = cardId(w.fr)
             if (cards[id]) continue
-            cards[id] = { id, fr: w.fr, ru: w.ru, ipa: w.ipa, ex: w.ex, exRu: w.exRu, source, card: createEmptyCard(new Date()) }
+            cards[id] = { id, fr: w.fr, ru: w.ru, ipa: w.ipa, ex: w.ex, exRu: w.exRu, emoji: w.emoji, note: w.note, deck, source, card: createEmptyCard(new Date()) }
             added++
           }
           return { cards }
         })
         return added
       },
+      updateCard: (id, patch) => set((s) => (s.cards[id] ? { cards: { ...s.cards, [id]: { ...s.cards[id], ...patch } } } : {})),
+      addDeck: (name) => {
+        const id = `deck:${Date.now().toString(36)}`
+        const tones = ['green', 'pink', 'sky', 'peach', 'lilac', 'lime']
+        set((s) => ({ decks: { ...s.decks, [id]: { name: name.trim(), tone: tones[Object.keys(s.decks).length % tones.length] } } }))
+        return id
+      },
+      removeDeck: (id) =>
+        set((s) => {
+          const decks = { ...s.decks }
+          delete decks[id]
+          const cards = Object.fromEntries(Object.entries(s.cards).map(([k, c]) => [k, c.deck === id ? { ...c, deck: undefined, source: 'me' } : c]))
+          return { decks, cards }
+        }),
       review: (id, grade) =>
         set((s) => {
           const c = s.cards[id]
@@ -165,14 +194,21 @@ export const useStore = create<S>()(
     }),
     {
       name: 'francais-v1',
-      version: 4,
-      migrate: (old) => {
+      version: 5,
+      migrate: (old, from) => {
         const o = old as Record<string, unknown> & { settings?: Record<string, unknown> }
-        return { ...initial, ...o, progress: (o.progress as object) ?? {}, settings: { ...initial.settings, ...(o.settings ?? {}), ...(o.settings?.engine !== 'google' ? { engine: 'system' } : {}) } } as unknown as S
+        return { ...initial, ...o, progress: (o.progress as object) ?? {}, decks: (o.decks as object) ?? {}, settings: { ...initial.settings, ...(o.settings ?? {}), ...(from < 4 && o.settings?.engine !== 'google' ? { engine: 'system' } : {}) } } as unknown as S
       },
     },
   ),
 )
+
+/** В какой колоде лежит карточка */
+export function deckOf(c: StoredCard): string {
+  if (c.deck) return c.deck
+  if (c.source.startsWith('set:')) return c.source
+  return c.source === 'me' ? 'me' : 'lessons'
+}
 
 export function reviveCard(c: Card): Card {
   return { ...c, due: new Date(c.due), last_review: c.last_review ? new Date(c.last_review) : undefined }

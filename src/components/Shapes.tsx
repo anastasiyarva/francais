@@ -1,71 +1,36 @@
-import type { CSSProperties } from 'react'
-
+import { useId, type CSSProperties } from 'react'
+// Мягкие формы с градиентом: край растворяется, цвет собирается к центру
 type P = { size?: number; color?: string; className?: string; style?: CSSProperties; spin?: boolean }
 
-const cls = (spin?: boolean, c?: string) => ['shape', spin ? 'spin' : '', c ?? ''].join(' ')
+const petals = (n: number, rx: number, ry: number, cy: number) =>
+  Array.from({ length: n }, (_, i) => <ellipse key={i} cx="50" cy={cy} rx={rx} ry={ry} transform={`rotate(${(i * 360) / n} 50 50)`} />)
 
-export function Sun({ size = 64, color = 'var(--yellow)', className, style, spin }: P) {
-  const rays = Array.from({ length: 12 })
+function Soft({ size = 64, color = 'var(--pink)', className = '', style, spin, children }: P & { children: React.ReactNode }) {
+  const id = useId()
   return (
-    <svg width={size} height={size} viewBox="0 0 100 100" className={cls(spin, className)} style={style} aria-hidden>
-      {rays.map((_, i) => (
-        <rect key={i} x="46" y="2" width="8" height="22" rx="4" fill={color} transform={`rotate(${i * 30} 50 50)`} />
-      ))}
-      <circle cx="50" cy="50" r="24" fill={color} />
+    <svg width={size} height={size} viewBox="0 0 100 100" className={`shape ${spin ? 'spin' : ''} ${className}`} style={style} aria-hidden>
+      <defs>
+        <radialGradient id={id} gradientUnits="userSpaceOnUse" cx="50" cy="50" r="50">
+          <stop offset="0" stopColor={color} />
+          <stop offset=".55" stopColor={color} stopOpacity=".75" />
+          <stop offset="1" stopColor={color} stopOpacity=".12" />
+        </radialGradient>
+      </defs>
+      <g fill={`url(#${id})`}>{children}</g>
     </svg>
   )
 }
 
-export function Flower({ size = 64, color = 'var(--red)', className, style, spin }: P) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 100 100" className={cls(spin, className)} style={style} aria-hidden>
-      {Array.from({ length: 6 }).map((_, i) => (
-        <ellipse key={i} cx="50" cy="26" rx="16" ry="24" fill={color} transform={`rotate(${i * 60} 50 50)`} />
-      ))}
-      <circle cx="50" cy="50" r="13" fill="var(--yellow)" />
-    </svg>
-  )
-}
-
-export function Gear({ size = 64, color = 'var(--blue)', className, style, spin }: P) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 100 100" className={cls(spin, className)} style={style} aria-hidden>
-      {Array.from({ length: 8 }).map((_, i) => (
-        <rect key={i} x="41" y="4" width="18" height="20" rx="4" fill={color} transform={`rotate(${i * 45} 50 50)`} />
-      ))}
-      <circle cx="50" cy="50" r="32" fill={color} />
-      <circle cx="50" cy="50" r="12" fill="var(--bg)" />
-    </svg>
-  )
-}
-
-export function Poly({ size = 64, color = 'var(--green)', className, style, spin }: P) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 100 100" className={cls(spin, className)} style={style} aria-hidden>
-      <polygon points="50,4 93,28 93,72 50,96 7,72 7,28" fill={color} />
-    </svg>
-  )
-}
-
-export function Star({ size = 64, color = 'var(--lilac)', className, style, spin }: P) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 100 100" className={cls(spin, className)} style={style} aria-hidden>
-      <path d="M50 0 C56 34 66 44 100 50 C66 56 56 66 50 100 C44 66 34 56 0 50 C34 44 44 34 50 0Z" fill={color} />
-    </svg>
-  )
-}
-
-export function Arch({ size = 64, color = 'var(--orange)', className, style }: P) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 100 100" className={cls(false, className)} style={style} aria-hidden>
-      <path d="M8 100 V50 A42 42 0 0 1 92 50 V100 Z" fill={color} />
-    </svg>
-  )
-}
+export const Sun = (p: P) => <Soft color="var(--lime)" {...p}>{petals(8, 13, 26, 28)}</Soft>
+export const Flower = (p: P) => <Soft color="var(--pink)" {...p}>{petals(4, 19, 26, 27)}</Soft>
+export const Gear = (p: P) => <Soft color="var(--sky)" {...p}>{petals(6, 17, 25, 28)}</Soft>
+export const Poly = (p: P) => <Soft color="var(--green)" {...p}><rect x="16" y="16" width="68" height="68" rx="28" transform="rotate(45 50 50)" /></Soft>
+export const Star = (p: P) => <Soft color="var(--lilac)" {...p}><path d="M50 2C55 34 66 45 98 50 66 55 55 66 50 98 45 66 34 55 2 50 34 45 45 34 50 2Z" /></Soft>
+export const Arch = (p: P) => <Soft color="var(--peach)" {...p}><path d="M14 92V50a36 36 0 0 1 72 0v42a6 6 0 0 1-6 6H20a6 6 0 0 1-6-6Z" /></Soft>
+export const Petal = (p: P) => <Soft color="var(--pink)" {...p}>{petals(4, 17, 27, 26)}</Soft>
 
 const list = [Sun, Flower, Gear, Poly, Star, Arch]
-const colors = ['var(--yellow)', 'var(--red)', 'var(--blue)', 'var(--green)', 'var(--lilac)', 'var(--orange)']
-
+const colors = ['var(--lime)', 'var(--pink)', 'var(--sky)', 'var(--green)', 'var(--lilac)', 'var(--peach)']
 export function ShapeN({ n, size = 56, spin }: { n: number; size?: number; spin?: boolean }) {
   const C = list[n % list.length]
   return <C size={size} color={colors[(n * 5) % colors.length]} spin={spin} />

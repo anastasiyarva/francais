@@ -23,7 +23,13 @@ export interface GrammarBlock {
   source?: string
 }
 
+import type { Spec } from '../lib/sentences'
+
 export type Exercise =
+  | { type: 'build'; spec: Spec }
+  | { type: 'say'; spec: Spec }
+  | { type: 'transform'; spec: Spec; from: Spec; task: string }
+  | { type: 'spot'; spec: Spec }
   | { type: 'choice'; prompt: string; audio?: string; options: string[]; answer: string; explain?: string }
   | { type: 'listen'; audio: string; options: string[]; answer: string; explain?: string }
   | { type: 'type'; prompt: string; answer: string | string[]; hint?: string; explain?: string }

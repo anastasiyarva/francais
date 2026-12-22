@@ -4,7 +4,7 @@ import Today from './pages/Today'
 import MapPage from './pages/MapPage'
 import UnitPage from './pages/UnitPage'
 import { SoundPage, SoundsList } from './pages/Sounds'
-import { Review, WordsHome } from './pages/Words'
+import { DeckPage, Review, WordsHome } from './pages/Words'
 import { ReadingList, ReadingPage } from './pages/Reading'
 import Practice from './pages/Practice'
 import Print from './pages/Print'
@@ -13,6 +13,7 @@ import { ReadRulePage, ReadRulesList } from './pages/ReadRules'
 import { SongPage, SongsList } from './pages/Songs'
 import Verbs from './pages/Verbs'
 import More from './pages/More'
+import { PhrasesHome, PhraseStepPage } from './pages/Phrases'
 
 // key={id}, чтобы при переходе к следующему уроку состояние сбрасывалось
 const Keyed = ({ C }: { C: React.ComponentType }) => {
@@ -32,6 +33,9 @@ export default function App() {
           <Route path="/sons/:id" element={<Keyed C={SoundPage} />} />
           <Route path="/mots" element={<WordsHome />} />
           <Route path="/mots/revision" element={<Review />} />
+          <Route path="/mots/:id" element={<Keyed C={DeckPage} />} />
+          <Route path="/phrases" element={<PhrasesHome />} />
+          <Route path="/phrases/:id" element={<Keyed C={PhraseStepPage} />} />
           <Route path="/lecture" element={<ReadingList />} />
           <Route path="/lecture/:id" element={<Keyed C={ReadingPage} />} />
           <Route path="/pratique" element={<Practice />} />

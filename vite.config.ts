@@ -14,8 +14,8 @@ export default defineConfig({
         short_name: 'Français',
         description: 'Французский с нуля: фонетика, уроки A1–B2, интервальное повторение, диктанты',
         lang: 'ru',
-        theme_color: '#f05227',
-        background_color: '#fff6ea',
+        theme_color: '#f2f3f4',
+        background_color: '#e8e9eb',
         display: 'standalone',
         start_url: '/francais/',
         icons: [

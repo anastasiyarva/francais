@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useUI } from '../lib/ui'
+import { Tr } from './Fr'
 import { canRecognize, canRecord, recognize, speak, startRecording } from '../lib/speech'
 import { wordDiff } from '../lib/text'
 
@@ -129,11 +131,44 @@ export function SpeechCheck({ text, onResult, compact }: { text: string; onResul
               ))}
             </div>
             <div className="muted small">Услышала: «{result.heard}»</div>
+            {result.tokens.some((t) => !t.ok) ? (
+              <ul className="fixes">
+                {result.tokens.filter((t) => !t.ok).slice(0, 3).map((t, i) => (
+                  <li key={i}>
+                    <SpeakBtn text={t.w} small slow />
+                    <span>
+                      <button type="button" className="linkish" onClick={() => useUI.getState().show({ word: t.w })}>
+                        {t.w}
+                      </button>{' '}
+                      <Tr text={t.w} syll force />
+                      <br />
+                      <span className="small muted">{soundTip(t.w)}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="small ok-line">Все слова прозвучали верно</p>
+            )}
           </div>
         </div>
       )}
     </div>
   )
+}
+
+// Подсказка, куда поставить язык и губы: по самому трудному звуку слова
+export function soundTip(word: string): string {
+  const w = word.toLowerCase()
+  if (/(?:ain|ein|in|im|un)(?![aeiouyéèhnm])/.test(w)) return 'улыбнись и скажи «э» в нос, без «н» на конце'
+  if (/(?:an|am|en|em)(?![aeiouyéèhnm])/.test(w)) return 'открой рот и скажи «а» в нос, язык не трогает небо'
+  if (/(?:on|om)(?![aeiouyéèhnm])/.test(w)) return 'губы маленьким кружком, «о» в нос'
+  if (/(?:^|[^oeaqg])u(?!n|m)/.test(w)) return 'скажи «и», не двигай язык и вытяни губы трубочкой'
+  if (/eu|œu/.test(w)) return 'скажи «э» и округли губы, без «й» в начале'
+  if (/ou/.test(w)) return 'обычное «у», губы сильно вперед'
+  if (/r/.test(w)) return 'кончик языка внизу у зубов, «р» рождается в горле, как мягкое «х»'
+  if (/[stdxzp]$/.test(w)) return 'последняя буква не читается'
+  return 'послушай медленно и повтори по слогам'
 }
 
 // Живое произношение носителей: Forvo (слово) и YouGlish (слово в реальных видео)
