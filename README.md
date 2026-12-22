@@ -27,3 +27,4 @@ npm run dev
 Контент лежит в `src/data/`: чтобы добавить урок, допиши объект в `units-*.ts`.
 
 Частотный список: Lexique 3.83 (lexique.org), CC BY-SA 4.0. Переводы и примеры: scripts/top.
+Спряжения: french-verbs-lefff (Apache-2.0), сверка с Lexique 3.83. Сборка: scripts/top/conj.py, conj-ipa.ts.

@@ -188,6 +188,13 @@ function g2pWord(raw: string): string {
   return arr.join('')
 }
 
+let verbSound: ((w: string) => string | undefined) | null = null
+/** Глагольные формы читает отдельный помощник, когда загружена база спряжений */
+export function setVerbSound(f: (w: string) => string | undefined) {
+  verbSound = f
+  cache.clear()
+}
+
 const LINK: Record<string, string> = { les: 'z', des: 'z', mes: 'z', tes: 'z', ses: 'z', ces: 'z', nos: 'z', vos: 'z', leurs: 'z', nous: 'z', vous: 'z', ils: 'z', elles: 'z', deux: 'z', trois: 'z', très: 'z', dans: 'z', chez: 'z', sans: 'z', aux: 'z', un: 'n', mon: 'n', ton: 'n', son: 'n', on: 'n', en: 'n', est: 't', sont: 't', ont: 't', vont: 't', pas: '' }
 const known = (t: string) => {
   const r = MAP[audioHash(t)]
@@ -206,7 +213,7 @@ export function toIpa(text: string): string {
     const lower = x.toLowerCase()
     let p: string
     if (el) p = ({ "qu'": 'k', "j'": 'ʒ', "c'": 's', "jusqu'": 'ʒysk', "lorsqu'": 'lɔʁsk' } as Record<string, string>)[lower] ?? lower[0]
-    else p = known(x) ?? known(lower) ?? g2pWord(x)
+    else p = known(x) ?? known(lower) ?? verbSound?.(lower) ?? g2pWord(x)
     const nx = ws[i + 1]
     const link = LINK[lower]
     if (!el && link && nx && /^[aàâeéèêiîoôuœh]/i.test(nx) && !/[zntk]$/.test(p)) p += link

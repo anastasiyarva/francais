@@ -1,3 +1,4 @@
+import { VerbLink } from './Conj'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore, deckOf, cardId } from '../lib/store'
 import { useUI } from '../lib/ui'
@@ -111,6 +112,7 @@ function Inner() {
       </label>
       {auto && !ru && <button type="button" className="chip static" onClick={() => (setRu(auto.ru), auto.emoji && setEmoji(auto.emoji))}>Подставить: {auto.ru}</button>}
 
+      {!isNew && <VerbLink word={ui.word} full onGo={ui.hide} />}
       {!isNew && <SpeechCheck text={ui.word} compact />}
 
       <details className="wd-more" open={edit} onToggle={(e) => setEdit((e.target as HTMLDetailsElement).open)}>

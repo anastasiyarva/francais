@@ -33,7 +33,7 @@ export const navGroups = [
       { to: '/carte', label: 'Уроки', sub: 'Диалоги, грамматика, упражнения', icon: I.map },
       { to: '/lire', label: 'Чтение по буквам', sub: 'Как читаются буквосочетания', icon: I.abc },
       { to: '/phrases', label: 'Строю предложения', sub: 'Правила, конструктор, свои фразы', icon: I.brick },
-      { to: '/verbes', label: 'Спряжения', sub: 'Тренажер окончаний глаголов', icon: I.verb },
+      { to: '/verbes', label: 'Глаголы и времена', sub: 'Все формы, грамматика времен, тренажер', icon: I.verb },
       { to: '/sons', label: 'Звуки', sub: 'Фонетика, похожие слова на слух', icon: I.sound },
     ],
   },
@@ -56,9 +56,10 @@ const tabs: Tab[] = [
   { to: '/carte', label: 'Уроки', icon: I.map, also: ['/lecon'] },
   { to: '/lire', label: 'Чтение', icon: I.abc, desk: true },
   { to: '/phrases', label: 'Фразы', icon: I.brick },
+  { to: '/verbes', label: 'Глаголы', icon: I.verb, also: ['/temps'] },
   { to: '/mots', label: 'Карточки', icon: I.cards },
   { to: '/chansons', label: 'Песни', icon: I.song, desk: true },
-  { to: '/plus', label: 'Еще', icon: I.more, also: ['/verbes', '/sons', '/lecture', '/pratique', '/imprimer', '/methode'] },
+  { to: '/plus', label: 'Еще', icon: I.more, also: ['/sons', '/lecture', '/pratique', '/imprimer', '/methode'] },
 ]
 const isOn = (t: Tab, path: string) => (t.to === '/' ? path === '/' : [t.to, ...(t.also ?? [])].some((x) => path === x || path.startsWith(`${x}/`)))
 

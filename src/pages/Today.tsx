@@ -5,6 +5,7 @@ import { readRules } from '../data/reading-rules'
 import { readings } from '../data/readings'
 import { songs } from '../data/songs'
 import { today } from '../lib/text'
+import { allTenses, tenseNames } from '../lib/conj'
 import { phraseSteps } from '../lib/sentences'
 import { allSetWords } from '../data/sets'
 import { AddBtn, FrText, Tr } from '../components/Fr'
@@ -34,6 +35,7 @@ export default function Today() {
   const nextUnit = units.find((u) => !(s.units[u.id]?.score > 0)) ?? units[units.length - 1]
   const nextRule = readRules.find((r) => !s.progress[r.id])
   const nextPhrase = phraseSteps.find((x) => !s.progress[x.id]) ?? phraseSteps[8]
+  const nextTense = allTenses.find((x) => !s.progress[`temps:${x}`])
   const nextRead = readings.find((r) => !s.readings[r.id]) ?? readings[0]
   const nextSong = songs.find((x) => !s.progress[x.id]) ?? songs[0]
   const due = dueCards(s.cards, s.settings.newCardsPerDay, newLearnedToday(s.cards)).length
@@ -48,7 +50,7 @@ export default function Today() {
     nextRule && { key: 'read-rule', to: `/lire/${nextRule.id}`, time: 20, title: 'Чтение по буквам', sub: `Правило ${nextRule.n}: ${nextRule.title}`, why: 'Учимся читать любое слово' },
     { key: 'lesson', to: `/lecon/${nextUnit.id}`, time: 40, title: `Урок ${nextUnit.n}`, sub: `${nextUnit.title} · ${nextUnit.titleRu}${s.units[nextUnit.id]?.step ? ` · продолжить: ${['диалог', 'слова', 'грамматика', 'упражнения'][Math.min(3, s.units[nextUnit.id]!.step!)]}` : ''}`, why: 'Урок засчитывается, когда пройдены упражнения' },
     { key: 'phrases', to: `/phrases/${nextPhrase.id}`, time: 15, title: 'Строю предложения', sub: `Правило ${nextPhrase.n}: ${nextPhrase.title}`, why: 'Здесь правила превращаются в твою речь' },
-    { key: 'verbs', to: '/verbes', time: 15, title: 'Спряжения', sub: 'Окончания глаголов', why: 'Вспоминание, а не перечитывание' },
+    { key: 'verbs', to: nextTense ? `/temps/${nextTense}` : '/verbes', time: 15, title: 'Глаголы и времена', sub: nextTense ? `${tenseNames[nextTense].fr}: ${tenseNames[nextTense].sense}` : 'Тренажер вперемешку', why: 'Вспоминание, а не перечитывание' },
     { key: 'review', to: due ? '/mots/revision' : '/mots/top', time: 20, title: 'Карточки', sub: due ? `Ждут повторения: ${due}` : 'Разобрать новые из 3000 частых слов', why: 'Слово возвращается, когда ты начинаешь его забывать' },
     { key: 'song', to: `/chansons/${nextSong.id}`, time: 15, title: 'Песня', sub: nextSong.title, why: 'Мелодия держит слова' },
     { key: 'text', to: `/lecture/${nextRead.id}`, time: 15, title: 'Текст', sub: nextRead.title, why: 'Понимание на слух и чтение' },

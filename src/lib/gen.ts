@@ -1,6 +1,6 @@
+import { agrees, allTenses, conjugate, personRu, recipe, tenseNames, type Form, type TenseId, type VerbData } from './conj'
 import type { ReadRule } from '../data/reading-rules'
 import type { Song } from '../data/songs'
-import { pronouns, pronounsRu, fullForm, type Verb } from '../data/verbs'
 import { build, phraseSteps, randomSpec, type PhraseStep, type Spec } from './sentences'
 import type { Exercise, Phoneme, Unit } from '../data/types'
 import { units } from '../data/curriculum'
@@ -129,24 +129,37 @@ export function songExercises(s: Song): Exercise[] {
   return out
 }
 
-// ---------- Спряжения: retrieval practice + interleaving ----------
-export function verbExercises(vs: Verb[], n = 18): Exercise[] {
+// ---------- Спряжения: вспоминание вперемешку. Глаголы и времена чередуются ----------
+export function conjExercises(vs: VerbData[], ts: TenseId[], n = 16): Exercise[] {
   const out: Exercise[] = []
-  for (let k = 0; k < n; k++) {
-    const v = vs[k % vs.length]
-    const i = Math.floor(Math.random() * 6)
-    const full = fullForm(v, i)
-    const kind = k % 3
-    if (kind === 0) {
-      out.push({ type: 'type', prompt: `${pronouns[i]} + ${v.inf} (${v.ru})`, answer: [v.present[i], full], hint: i >= 3 ? 'Окончание слышно' : undefined })
-    } else if (kind === 1) {
-      const wrong = sample(Array.from(new Set(v.present)).filter((f) => f !== v.present[i]), 3)
-      out.push({ type: 'fill', sentence: `${pronouns[i].split(' / ')[0] === 'je' && /^[aeéèêiouh]/i.test(v.present[i]) ? "j'" : pronouns[i].split(' / ')[0] + ' '}___`, ru: `${pronounsRu[i]}: ${v.ru}`, answer: v.present[i], options: shuffle([v.present[i], ...wrong]) })
-    } else {
-      out.push({ type: 'speak', text: full, ru: `Скажи по-французски: ${pronounsRu[i]} (${v.ru})`, hide: true })
-    }
+  const seen = new Set<string>()
+  for (let k = 0, guard = 0; out.length < n && guard < 400; guard++) {
+    const v = vs[guard % vs.length]
+    const t = ts[Math.floor(guard / vs.length) % ts.length]
+    const forms = conjugate(v, t).filter((x): x is Form => !!x)
+    if (!forms.length) continue
+    const f = sample(forms, 1)[0]
+    const id = `${v.inf}${t}${f.p}`
+    if (seen.has(id) && guard < 200) continue
+    seen.add(id)
+    const bare = f.full.replace(/ !$/, '')
+    const own = `${f.stem}${f.end}${f.post}`
+    const who = t === 'impv' ? ['', 'на ты', '', 'давай вместе', 'на вы', ''][f.p] : agrees(v, t) && f.p === 0 ? 'я (женщина)' : personRu[f.p]
+    const name = tenseNames[t].fr
+    const why = recipe(v, t).replace(/\*\*/g, '')
+    const kind = k++ % 4
+    if (kind === 0 || kind === 2) {
+      // варианты: то же лицо в других временах и то же время в других лицах, самые похожие ошибки
+      const others = [...allTenses.filter((x) => x !== t && x !== 'ps').map((x) => conjugate(v, x)[f.p]), ...forms]
+      const pool = [...new Set(others.filter((x): x is Form => !!x).filter((x) => x.pre === f.pre || !f.pre.endsWith("'")).map((x) => `${x.stem}${x.end}${x.post}`))].filter((x) => x !== own)
+      const options = shuffle([own, ...sample(pool, 3)])
+      if (kind === 0 && options.length > 2) out.push({ type: 'fill', sentence: `${f.pre}___`, ru: `${v.inf} (${v.ru}). ${name}: ${who}`, answer: own, options, explain: why })
+      else out.push({ type: 'type', prompt: `${v.inf} (${v.ru}). ${name}: ${who}`, answer: [bare, own], explain: why })
+    } else if (kind === 1) out.push({ type: 'type', prompt: `${v.inf} (${v.ru}). ${name}: ${who}`, answer: [bare, own], explain: why })
+    else if (ts.length > 1 && f.p !== 0) out.push({ type: 'choice', prompt: `Какое это время? «${bare}»`, audio: bare, options: shuffle([name, ...sample(ts.filter((x) => x !== t && !conjugate(v, x).some((y) => y?.full === f.full)).map((x) => tenseNames[x].fr), 3)]), answer: name, explain: `${name}: ${tenseNames[t].sense}` })
+    else out.push({ type: 'speak', text: bare, ru: `Скажи: ${v.inf} (${v.ru}), ${name}, ${who}`, hide: true })
   }
-  return shuffle(out)
+  return out
 }
 
 // ---------- Фразы: правило -> сборка -> найди ошибку -> преобразуй -> скажи сама ----------

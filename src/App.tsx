@@ -12,7 +12,8 @@ import Print from './pages/Print'
 import Method from './pages/Method'
 import { ReadRulePage, ReadRulesList } from './pages/ReadRules'
 import { SongPage, SongsList } from './pages/Songs'
-import Verbs from './pages/Verbs'
+import { VerbPage, VerbsHome } from './pages/Verbs'
+import { TensePage } from './pages/Tense'
 import More from './pages/More'
 import { PhrasesHome, PhraseStepPage } from './pages/Phrases'
 
@@ -48,7 +49,9 @@ export default function App() {
           <Route path="/lire/:id" element={<Keyed C={ReadRulePage} />} />
           <Route path="/chansons" element={<SongsList />} />
           <Route path="/chansons/:id" element={<Keyed C={SongPage} />} />
-          <Route path="/verbes" element={<Verbs />} />
+          <Route path="/verbes" element={<VerbsHome />} />
+          <Route path="/verbes/:id" element={<Keyed C={VerbPage} />} />
+          <Route path="/temps/:id" element={<Keyed C={TensePage} />} />
           <Route path="/plus" element={<More />} />
           <Route path="*" element={<Today />} />
         </Route>

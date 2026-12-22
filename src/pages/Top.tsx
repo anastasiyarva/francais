@@ -6,6 +6,7 @@ import { cardId, useStore } from '../lib/store'
 import { speak } from '../lib/speech'
 import { toast } from '../lib/fx'
 import { stripAccents } from '../lib/text'
+import { verbPath } from '../lib/conj'
 import { PACK, useTop, type Pos, type TopWord } from '../lib/top'
 import { FlipDeck, Pairs, plural, type Item } from './Words'
 
@@ -26,6 +27,11 @@ function Row({ x }: { x: TopWord }) {
           {x.fr}
         </button>
         <Tr text={x.fr} syll />
+        {x.pos === 'v' && !x.fr.startsWith("s'en ") && (
+          <Link to={verbPath(x.fr)} className="linkish small">
+            Все формы
+          </Link>
+        )}
         {(x.fem || (x.g && x.fr.startsWith("l'"))) && (
           <span className="tw-g">
             {x.fr.startsWith("l'") && x.g ? (x.g === 'f' ? 'ж. р. ' : 'м. р. ') : ''}
