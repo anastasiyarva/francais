@@ -8,10 +8,10 @@ import { AddBtn, FrText, Tr } from '../components/Fr'
 import { NativeLinks, SpeakBtn, SpeechCheck } from '../components/Audio'
 import { AccentBar, useInput } from '../components/Exercises'
 import { check, head, sample, shuffle } from '../lib/text'
-import { wordSets } from '../data/sets'
+import { setGroups, wordSets } from '../data/sets'
 import type { Grade } from 'ts-fsrs'
 
-const plural = (n: number, one: string, few: string, many: string) => {
+export const plural = (n: number, one: string, few: string, many: string) => {
   const r = new Intl.PluralRules('ru').select(n)
   return `${n} ${r === 'one' ? one : r === 'few' ? few : many}`
 }
@@ -30,6 +30,7 @@ function useDecks() {
     const list: { id: string; name: string; tone: string; cards: StoredCard[] }[] = [{ id: 'me', name: 'Мои слова', tone: 'pink', cards: by.get('me') ?? [] }]
     for (const [id, d] of Object.entries(own)) list.push({ id, name: d.name, tone: d.tone, cards: by.get(id) ?? [] })
     if (by.get('lessons')) list.push({ id: 'lessons', name: 'Из уроков, текстов и песен', tone: 'green', cards: by.get('lessons')! })
+    if (by.get('freq')) list.push({ id: 'freq', name: 'Из 3000 частых', tone: 'sky', cards: by.get('freq')! })
     for (const s of wordSets) if (by.get(s.id)) list.push({ id: s.id, name: s.title, tone: s.tone, cards: by.get(s.id)! })
     return list
   }, [cards, own])
@@ -62,6 +63,13 @@ export function WordsHome() {
           <span className="btn primary">Добавить слово</span>
         </button>
       </div>
+      <Link to="/mots/top" className="continue g-sky top-link">
+        <div className="continue-body">
+          <h2>3000 самых частых слов</h2>
+          <p>Первые сто слов это больше половины всего, что говорят в фильмах и пишут в книгах. Идешь по сотням, знакомые отмечаешь, новые забираешь в карточки.</p>
+        </div>
+        <span className="btn primary big">Открыть</span>
+      </Link>
       {all.length > 0 && (
         <p className="muted small">
           Всего {nCards(all.length)}, в долгой памяти {known}.
@@ -83,7 +91,7 @@ export function WordsHome() {
               setName(null)
             }}
           >
-            <input className="inp" autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Название, например «Мадам Бовари»" aria-label="Название колоды" />
+            <input className="inp" autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Название колоды" aria-label="Название колоды" />
             <button className="btn primary sm" disabled={!name.trim()}>
               Создать
             </button>
@@ -107,28 +115,33 @@ export function WordsHome() {
         ))}
       </div>
 
-      <h2 className="mt">Интересные слова</h2>
-      <p className="muted small">Готовые наборы с картинками, примерами и историями. Открой и забери себе то, что нравится.</p>
-      <div className="set-grid">
-        {wordSets.map((x) => {
-          const have = x.words.filter((w) => s.cards[w.fr.toLowerCase()]).length
-          return (
-            <Link key={x.id} to={`/mots/${encodeURIComponent(x.id)}`} className={`set g-${x.tone}`}>
-              <span className="set-em" aria-hidden>
-                {x.words.slice(0, 3).map((w) => w.emoji).join(' ')}
-              </span>
-              <h3>{x.title}</h3>
-              <p>{x.sub}</p>
-              <span className="set-n">{have ? `${have} из ${x.words.length} у тебя` : plural(x.words.length, 'слово', 'слова', 'слов')}</span>
-            </Link>
-          )
-        })}
-      </div>
+      <h2 className="mt">Слова по темам</h2>
+      <p className="muted small">Открой набор и забери себе все, что нравится. У каждого слова есть пример и история.</p>
+      {setGroups.map((g) => (
+        <section key={g.title} className="set-group">
+          <h3>{g.title}</h3>
+          <div className="set-grid">
+            {g.sets.map((x) => {
+              const have = x.words.filter((w) => s.cards[w.fr.toLowerCase()]).length
+              return (
+                <Link key={x.id} to={`/mots/${encodeURIComponent(x.id)}`} className={`set g-${x.tone}`}>
+                  <span className="set-em" aria-hidden>
+                    {x.words.slice(0, 3).map((w) => w.emoji).join(' ')}
+                  </span>
+                  <h4>{x.title}</h4>
+                  <p>{x.sub}</p>
+                  <span className="set-n">{have ? `${have} из ${x.words.length} у тебя` : plural(x.words.length, 'слово', 'слова', 'слов')}</span>
+                </Link>
+              )
+            })}
+          </div>
+        </section>
+      ))}
     </div>
   )
 }
 
-type Item = { fr: string; ru: string; emoji?: string; ex?: string; exRu?: string; note?: string; card?: StoredCard }
+export type Item = { fr: string; ru: string; emoji?: string; ex?: string; exRu?: string; note?: string; card?: StoredCard }
 
 export function DeckPage() {
   const id = decodeURIComponent(useParams().id ?? '')
@@ -281,8 +294,8 @@ export function DeckPage() {
 }
 
 /** Стопка карточек: нажми, чтобы перевернуть, смахни вправо «знаю», влево «еще раз» */
-function FlipDeck({ items, onExit }: { items: Item[]; onExit: () => void }) {
-  const [queue, setQueue] = useState(() => shuffle(items))
+export function FlipDeck({ items, onExit, onSort, onMore }: { items: Item[]; onExit: () => void; onSort?: (x: Item, knows: boolean) => void; onMore?: () => void }) {
+  const [queue, setQueue] = useState(() => (onSort ? items : shuffle(items)))
   const [flip, setFlip] = useState(false)
   const [back, setBack] = useState(false) // сначала русский
   const [known, setKnown] = useState(0)
@@ -301,13 +314,14 @@ function FlipDeck({ items, onExit }: { items: Item[]; onExit: () => void }) {
     if (out || !x) return
     setOut(ok ? 'r' : 'l')
     sfx(ok ? 'good' : 'tap')
+    onSort?.(x, ok)
     // ждем, пока карточка улетит: длительность совпадает с CSS
     setTimeout(() => {
       setOut('')
       setFlip(false)
       if (ref.current) ref.current.style.translate = ''
       if (ok) setKnown((n) => n + 1)
-      setQueue((q) => (ok ? q.slice(1) : [...q.slice(1, 4), q[0], ...q.slice(4)]))
+      setQueue((q) => (ok || onSort ? q.slice(1) : [...q.slice(1, 4), q[0], ...q.slice(4)]))
     }, 220)
   }
   const turn = () => {
@@ -329,6 +343,25 @@ function FlipDeck({ items, onExit }: { items: Item[]; onExit: () => void }) {
     if (!x) confetti()
   }, [!x])
 
+  if (!x && onSort)
+    return (
+      <div className="card center">
+        <h2>Разобрано</h2>
+        <p>
+          Знаешь {known} из {total}. {total - known > 0 ? `Новых в карточках: ${total - known}, они сами придут на повторение.` : 'Все слова знакомы!'}
+        </p>
+        <div className="row gap center wrap">
+          <button className="btn ghost" onClick={onExit}>
+            К списку
+          </button>
+          {onMore && (
+            <button className="btn primary" onClick={onMore}>
+              Следующие
+            </button>
+          )}
+        </div>
+      </div>
+    )
   if (!x)
     return (
       <div className="card center">
@@ -370,7 +403,7 @@ function FlipDeck({ items, onExit }: { items: Item[]; onExit: () => void }) {
     <div className="fc">
       <div className="row between">
         <span className="muted small">
-          Знаю {known} из {total}
+          {onSort ? `Осталось ${queue.length} из ${total}` : `Знаю ${known} из ${total}`}
         </span>
         <button className="linkish small" onClick={() => (setBack((b) => !b), setFlip(false))}>
           Сначала {back ? 'французский' : 'русский'}
@@ -422,7 +455,7 @@ function FlipDeck({ items, onExit }: { items: Item[]; onExit: () => void }) {
       </div>
       <div className="row gap center fc-ctl">
         <button className="btn ghost big" onClick={() => go(false)}>
-          Еще раз
+          {onSort ? 'Не знаю' : 'Еще раз'}
         </button>
         <SpeakBtn text={x.fr} />
         <SpeakBtn text={x.fr} slow />
@@ -430,14 +463,14 @@ function FlipDeck({ items, onExit }: { items: Item[]; onExit: () => void }) {
           Знаю
         </button>
       </div>
-      <p className="muted small center">Смахни карточку вправо или влево. На клавиатуре: стрелки и пробел.</p>
+      <p className="muted small center">{onSort ? 'Вправо, если знаешь. Влево, если нет: слово уйдет в карточки.' : 'Смахни карточку вправо или влево.'} На клавиатуре: стрелки и пробел.</p>
       <SpeechCheck key={x.fr} text={head(x.fr)} compact />
     </div>
   )
 }
 
 /** Пары на время: слышишь слово при нажатии, ищешь перевод */
-function Pairs({ items, onExit }: { items: Item[]; onExit: () => void }) {
+export function Pairs({ items, onExit }: { items: Item[]; onExit: () => void }) {
   const [round, setRound] = useState(0)
   const pick = useMemo(() => sample(items, Math.min(6, items.length)), [round])
   const left = useMemo(() => shuffle(pick), [pick])

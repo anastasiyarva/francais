@@ -58,6 +58,7 @@ interface S {
   cards: Record<string, StoredCard>
   progress: Record<string, { score: number; date: string }>
   decks: Record<string, Deck>
+  known: Record<string, 1> // частые слова, про которые она сказала «знаю»
   settings: Settings
   markDone: (key: string) => void
   completeItem: (id: string, score: number, xp?: number) => void
@@ -67,6 +68,7 @@ interface S {
   setUnitStep: (id: string, step: number) => void
   completePhoneme: (id: string, score: number) => void
   completeReading: (id: string, score: number) => void
+  markKnown: (fr: string, yes: boolean) => void
   addWords: (words: NewWord[], source: string, deck?: string) => number
   updateCard: (id: string, patch: Partial<Pick<StoredCard, 'ru' | 'emoji' | 'note' | 'deck' | 'ex' | 'exRu'>>) => void
   addDeck: (name: string) => string
@@ -91,6 +93,7 @@ const initial = {
   cards: {},
   progress: {},
   decks: {},
+  known: {},
   settings: { voiceURI: '', rate: 0.9, goalMinutes: 120, newCardsPerDay: 25, name: 'Настя', theme: 'auto' as const, gender: 'male' as const, engine: 'system' as const },
 }
 
@@ -137,6 +140,13 @@ export const useStore = create<S>()(
         set((s) => ({ readings: { ...s.readings, [id]: { score: Math.max(score, prev?.score ?? 0), date: today() } } }))
         get().addXp(prev ? 10 : 50)
       },
+      markKnown: (fr, yes) =>
+        set((s) => {
+          const known = { ...s.known }
+          if (yes) known[cardId(fr)] = 1
+          else delete known[cardId(fr)]
+          return { known }
+        }),
       addWords: (words, source, deck) => {
         let added = 0
         set((s) => {
@@ -194,7 +204,7 @@ export const useStore = create<S>()(
     }),
     {
       name: 'francais-v1',
-      version: 5,
+      version: 6,
       migrate: (old, from) => {
         const o = old as Record<string, unknown> & { settings?: Record<string, unknown> }
         return { ...initial, ...o, progress: (o.progress as object) ?? {}, decks: (o.decks as object) ?? {}, settings: { ...initial.settings, ...(o.settings ?? {}), ...(from < 4 && o.settings?.engine !== 'google' ? { engine: 'system' } : {}) } } as unknown as S
@@ -206,7 +216,7 @@ export const useStore = create<S>()(
 /** В какой колоде лежит карточка */
 export function deckOf(c: StoredCard): string {
   if (c.deck) return c.deck
-  if (c.source.startsWith('set:')) return c.source
+  if (c.source.startsWith('set:') || c.source === 'freq') return c.source
   return c.source === 'me' ? 'me' : 'lessons'
 }
 

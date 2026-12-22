@@ -1,3 +1,4 @@
+import { moreSets } from './sets2'
 // Интересные слова: тематические наборы для карточек. emoji вместо картинки, пример из жизни, нюанс употребления.
 export interface SetWord {
   fr: string
@@ -17,7 +18,7 @@ export interface WordSet {
 
 const w = (emoji: string, fr: string, ru: string, ex: string, exRu: string, note?: string): SetWord => ({ emoji, fr, ru, ex, exRu, note })
 
-export const wordSets: WordSet[] = [
+const baseSets: WordSet[] = [
   {
     id: 'set:cognats',
     title: 'Ты их уже знаешь',
@@ -198,4 +199,14 @@ export const wordSets: WordSet[] = [
   },
 ]
 
+const by = (...ids: string[]) => ids.map((i) => [...baseSets, ...moreSets].find((s) => s.id === `set:${i}`)!)
+/** Наборы по полкам, чтобы не искать глазами среди двадцати пяти */
+export const setGroups: { title: string; sets: WordSet[] }[] = [
+  { title: 'Живой язык и сленг', sets: by('argot', 'verlan', 'sms', 'reactions', 'parle', 'idiomes', 'connecteurs') },
+  { title: 'Каждый день', sets: by('maison', 'gourmand', 'mode', 'corps', 'temps', 'loisirs') },
+  { title: 'Люди и чувства', sets: by('amour', 'emotions', 'caractere') },
+  { title: 'Город, поездки, работа', sets: by('ville', 'voyage', 'travail', 'immobilier') },
+  { title: 'Для удовольствия', sets: by('beaux', 'cognats', 'fauxamis', 'nature', 'animaux') },
+]
+export const wordSets: WordSet[] = setGroups.flatMap((g) => g.sets)
 export const allSetWords = wordSets.flatMap((s) => s.words)

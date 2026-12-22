@@ -5,6 +5,7 @@ import MapPage from './pages/MapPage'
 import UnitPage from './pages/UnitPage'
 import { SoundPage, SoundsList } from './pages/Sounds'
 import { DeckPage, Review, WordsHome } from './pages/Words'
+import { TopHome, TopPack } from './pages/Top'
 import { ReadingList, ReadingPage } from './pages/Reading'
 import Practice from './pages/Practice'
 import Print from './pages/Print'
@@ -33,6 +34,8 @@ export default function App() {
           <Route path="/sons/:id" element={<Keyed C={SoundPage} />} />
           <Route path="/mots" element={<WordsHome />} />
           <Route path="/mots/revision" element={<Review />} />
+          <Route path="/mots/top" element={<TopHome />} />
+          <Route path="/mots/top/:id" element={<Keyed C={TopPack} />} />
           <Route path="/mots/:id" element={<Keyed C={DeckPage} />} />
           <Route path="/phrases" element={<PhrasesHome />} />
           <Route path="/phrases/:id" element={<Keyed C={PhraseStepPage} />} />

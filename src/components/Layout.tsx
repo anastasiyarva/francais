@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { useUI } from '../lib/ui'
 import { WordDialog } from './WordDialog'
+import { loadTop } from '../lib/top'
 import { Petal } from './Shapes'
 import { useStore, streak } from '../lib/store'
 import { setSpeechSettings, SPEEDS, type Speed, neural, onNeural } from '../lib/speech'
@@ -72,6 +73,11 @@ function Icon({ d }: { d: string }) {
 function useStudyTimer() {
   const addMinutes = useStore((s) => s.addMinutes)
   const last = useRef(Date.now())
+  // словарь 3000 слов подгружаем, когда страница уже показана
+  useEffect(() => {
+    const t = setTimeout(() => loadTop().catch(() => {}), 1200)
+    return () => clearTimeout(t)
+  }, [])
   useEffect(() => {
     const act = () => (last.current = Date.now())
     const evs = ['pointerdown', 'keydown', 'scroll', 'touchstart']

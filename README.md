@@ -25,3 +25,5 @@ npm run dev
 Деплой на GitHub Pages идет автоматически при пуше в `main` (Settings, Pages, Source: GitHub Actions).
 
 Контент лежит в `src/data/`: чтобы добавить урок, допиши объект в `units-*.ts`.
+
+Частотный список: Lexique 3.83 (lexique.org), CC BY-SA 4.0. Переводы и примеры: scripts/top.

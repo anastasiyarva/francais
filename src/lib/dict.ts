@@ -23,6 +23,14 @@ const ART = /^(?:le|la|les|un|une|des|du|se)\s+|^(?:l'|s'|d')/i
 const key = (s: string) => s.toLowerCase().replace(/’/g, "'").replace(/\(.*?\)/g, '').replace(ART, '').trim()
 
 let D: Map<string, Entry> | null = null
+let T = new Map<string, Entry>()
+/** Подключает 3000 частых слов вместе с формами: mange, mangeons, belles */
+export function addTop(list: { word: { fr: string; ru: string; ex?: string; exRu?: string; note?: string }; forms: string[] }[]) {
+  const m = new Map<string, Entry>()
+  for (const { word: w } of list) for (const k of [w.fr.toLowerCase(), key(w.fr)]) if (!m.has(k)) m.set(k, { fr: w.fr, ru: w.ru, ex: w.ex, exRu: w.exRu, info: w.note })
+  for (const { word: w, forms } of list) for (const f of forms) if (!m.has(f)) m.set(f, { fr: w.fr, ru: w.ru, info: `форма слова «${w.fr}»` })
+  T = m
+}
 function dict() {
   if (D) return D
   const m = new Map<string, Entry>()
@@ -62,6 +70,8 @@ export function lookup(raw: string): Entry | undefined {
   const k = key(w)
   const base = m.get(low) ?? m.get(k)
   if (base) return base
+  const top = T.get(low) ?? T.get(k)
+  if (top) return top
   // j'habite, qu'elle, n'aime
   const el = low.match(/^(?:j|n|m|t|s|c|d|l|qu)'(.+)$/)
   if (el) return lookup(el[1])

@@ -49,7 +49,7 @@ export default function Today() {
     { key: 'lesson', to: `/lecon/${nextUnit.id}`, time: 40, title: `Урок ${nextUnit.n}`, sub: `${nextUnit.title} · ${nextUnit.titleRu}${s.units[nextUnit.id]?.step ? ` · продолжить: ${['диалог', 'слова', 'грамматика', 'упражнения'][Math.min(3, s.units[nextUnit.id]!.step!)]}` : ''}`, why: 'Урок засчитывается, когда пройдены упражнения' },
     { key: 'phrases', to: `/phrases/${nextPhrase.id}`, time: 15, title: 'Строю предложения', sub: `Правило ${nextPhrase.n}: ${nextPhrase.title}`, why: 'Здесь правила превращаются в твою речь' },
     { key: 'verbs', to: '/verbes', time: 15, title: 'Спряжения', sub: 'Окончания глаголов', why: 'Вспоминание, а не перечитывание' },
-    { key: 'review', to: '/mots/revision', time: 20, title: 'Карточки', sub: due ? `Ждут повторения: ${due}` : 'Все повторено', why: 'Слово возвращается, когда ты начинаешь его забывать' },
+    { key: 'review', to: due ? '/mots/revision' : '/mots/top', time: 20, title: 'Карточки', sub: due ? `Ждут повторения: ${due}` : 'Разобрать новые из 3000 частых слов', why: 'Слово возвращается, когда ты начинаешь его забывать' },
     { key: 'song', to: `/chansons/${nextSong.id}`, time: 15, title: 'Песня', sub: nextSong.title, why: 'Мелодия держит слова' },
     { key: 'text', to: `/lecture/${nextRead.id}`, time: 15, title: 'Текст', sub: nextRead.title, why: 'Понимание на слух и чтение' },
     { key: 'practice', to: '/pratique', time: 15, title: 'Диктант и речь', sub: 'Слушать, писать, говорить', why: 'Активная речь' },

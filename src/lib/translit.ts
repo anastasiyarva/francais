@@ -5,6 +5,11 @@ import { audioHash } from './audiohash'
 import { ttsText } from './text'
 
 const MAP = ipaMap as Record<string, string>
+/** Дополнительные слова (3000 частых) приходят позже, отдельным файлом */
+export function addIpa(list: [string, string][]) {
+  for (const [w, ipa] of list) if (ipa) MAP[audioHash(ttsText(w))] ??= ipa
+  cache.clear()
+}
 const V = 'aɑeɛəiouyøœɔ'
 const NASAL = '\u0303'
 
