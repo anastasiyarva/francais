@@ -1,4 +1,4 @@
-import { Tr } from '../components/Fr'
+import { AddBtn, Tr } from '../components/Fr'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { readRules } from '../data/reading-rules'
@@ -198,28 +198,29 @@ export function ReadRulePage() {
 function WordTile({ fr, ru, pattern, note }: { fr: string; ru: string; pattern: string; note?: string }) {
   const [open, setOpen] = useState(false)
   return (
-    <div className="wt-wrap">
-    <button
-      className={`word-tile ${open ? 'open' : ''}`}
-      onMouseMove={(e) => {
-        const r = e.currentTarget.getBoundingClientRect()
-        e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`)
-        e.currentTarget.style.setProperty('--my', `${e.clientY - r.top}px`)
-      }}
-      onClick={() => {
-        sfx('tap')
-        setOpen(true)
-        speak(fr)
-      }}
-    >
-      <span className="fr wt-word">
-        <Highlight word={fr} pattern={pattern} />
-      </span>
-      {open && <Tr text={fr} syll />}
-      <span className="wt-ru">{open ? ru : 'прочитай и нажми'}</span>
-      {note && open && <span className="wt-note">{note}</span>}
-    </button>
-    <NativeLinks word={fr} />
+    <div className={`word-tile ${open ? 'open' : ''}`}>
+      <button type="button" className="wt-hit" onClick={() => (sfx('tap'), setOpen(true), speak(fr))}>
+        <span className="fr wt-word" lang="fr">
+          <Highlight word={fr} pattern={pattern} />
+        </span>
+        {open ? (
+          <>
+            <Tr text={fr} syll force />
+            <span className="wt-ru">{ru}</span>
+            {note && <span className="wt-note">{note}</span>}
+          </>
+        ) : (
+          <span className="wt-check">Проверить</span>
+        )}
+      </button>
+      {open && (
+        <div className="wt-foot">
+          <SpeakBtn text={fr} small />
+          <SpeakBtn text={fr} small slow />
+          <AddBtn word={fr} ru={ru} source="reading" />
+          <NativeLinks word={fr} />
+        </div>
+      )}
     </div>
   )
 }

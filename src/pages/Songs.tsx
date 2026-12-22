@@ -145,7 +145,7 @@ export function SongPage() {
                   ▶ Прочитать всю
                 </button>
                 <button className="btn ghost" onClick={() => playFrom(0, 0.6)}>
-                  🐢 Медленно
+                  Медленно
                 </button>
                 {cur >= 0 && (
                   <button className="btn ghost" onClick={() => (stopRef.current = true)}>
